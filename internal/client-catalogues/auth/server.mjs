@@ -278,18 +278,27 @@ async function download(response) {
   send(response, 200, "\uFEFF" + rows.map((row) => row.map(quoteCsv).join(",")).join("\r\n"), "text/csv; charset=utf-8");
 }
 
-async function serveFile(response, path, headOnly) {
+async function serveFile(response, path, headOnly, guestRequest) {
   const relativePath = path.slice(1);
   const file = join(contentRoot, relativePath);
   const info = await stat(file).catch(() => undefined);
   if (!info?.isFile()) return send(response, 404, "Not found");
+  if (guestRequest) {
+    const etag = `W/"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}"`;
+    response.setHeader("ETag", etag);
+    response.setHeader("Cache-Control", path.startsWith("/assets/") ? "private, max-age=300" : "private, no-cache");
+    if (guestRequest.headers["if-none-match"]?.split(",").some((tag) => ["*", etag].includes(tag.trim()))) {
+      response.writeHead(304);
+      return response.end();
+    }
+  }
   const type = types[file.split(".").at(-1)];
   response.writeHead(200, { "Content-Type": type, "Content-Length": info.size });
   if (headOnly) return response.end();
   await pipeline(createReadStream(file), response);
 }
 
-async function serveGuestCatalogue(response, path, method) {
+async function serveGuestCatalogue(request, response, path, method) {
   if (method !== "GET" && method !== "HEAD") return send(response, 405, "Method not allowed");
   if (path === "/guest") return redirect(response, "/guest/");
 
@@ -304,7 +313,7 @@ async function serveGuestCatalogue(response, path, method) {
     return send(response, 200, guestHtml, types.html);
   }
   if (cataloguePath === "/site.css" || catalogueFilePath.test(cataloguePath)) {
-    return await serveFile(response, cataloguePath, method === "HEAD");
+    return await serveFile(response, cataloguePath, method === "HEAD", request);
   }
   return send(response, 404, "Not found");
 }
@@ -330,7 +339,7 @@ export default async function handle(request, response) {
       return await servePackaging(request, response, url, { guest: false, canManage: role === "admin", verifiedForm, contentRoot });
     }
     if (path === "/guest" || path.startsWith("/guest/")) {
-      return await serveGuestCatalogue(response, path, method);
+      return await serveGuestCatalogue(request, response, path, method);
     }
     if (dashboardManaged && ["/forgot-password", "/set-password", "/manage-access"].includes(path)) {
       return send(response, 404, "Not found");

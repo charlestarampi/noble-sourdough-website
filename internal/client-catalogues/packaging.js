@@ -9,20 +9,41 @@
   const brandFilter = id("packaging-brand");
   const typeFilter = id("packaging-kind");
   const reviewFilter = id("packaging-review");
-  const productDialog = id("product-packaging");
+  const supplierFilter = id("packaging-supplier");
+  const productPane = id("product-packaging");
+  const productDialog = id("product-detail");
   const productList = id("product-packaging-list");
   const productStatus = id("packaging-product-status");
   const manage = id("packaging-manage");
   const assignmentForm = id("packaging-assignment-form");
   const assignmentSearch = id("assignment-search");
+  const assignmentCancel = id("assignment-cancel");
+  const assignmentDraft = id("assignment-draft");
   const editor = id("packaging-editor");
+  const editorCancel = id("packaging-edit-cancel");
+  const editorDraft = id("packaging-editor-draft");
   const confirmation = id("packaging-delete");
   const itemForm = id("packaging-item-form");
   let inventory;
   let guideRequest;
+  let inventoryAt = 0;
+  let optionSource;
+  let queryTimer;
+  let guideOffset = 0;
+  let filteredGuide = [];
+  let savedGuide = {};
+  const pageSize = 24;
+  const settingsKey = `noble-packaging-guide-${guest ? "guest" : "admin"}`;
+  const productCache = new Map();
+  try { savedGuide = JSON.parse(sessionStorage.getItem(settingsKey)) || {}; } catch {}
+  search.value = savedGuide.query || "";
+  id("profile-suppliers").hidden = guest;
+  id("packaging-supplier-filter").hidden = guest;
   let currentProduct;
+  let productRequest;
   let editingItem;
   let deletingItem;
+  let editorBaseline;
 
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -31,20 +52,28 @@
     return el;
   }
 
-  async function api(params, mutation) {
+  async function api(params, mutation, signal) {
     const url = new URL(endpoint, location.origin);
     url.search = new URLSearchParams(params);
-    const result = await fetch(url, mutation ? {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Noble-Form-Token": document.querySelector(".profile-actions [name=form_token]")?.value || ""
-      },
-      body: JSON.stringify(mutation)
-    } : { cache: "no-store" });
+    let result;
+    try {
+      result = await fetch(url, mutation ? {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Noble-Form-Token": document.querySelector(".profile-actions [name=form_token]")?.value || ""
+        },
+        body: JSON.stringify(mutation)
+      } : { cache: "no-store", signal });
+    } catch {
+      if (signal?.aborted) throw signal.reason;
+      throw new Error(navigator.onLine === false ? "You’re offline. Reconnect and try again." : "Couldn’t reach the packaging service. Try again.");
+    }
     const data = await result.json().catch(() => null);
     if (!result.ok || !data) {
-      throw new Error(data?.error || (result.status === 401 ? "Sign in again to continue." : "Packaging is unavailable. Please try again."));
+      const error = new Error(data?.error || (result.status === 401 ? "Your session expired. Reconnect to continue." : "Packaging is unavailable. Please try again."));
+      error.status = result.status;
+      throw error;
     }
     return data;
   }
@@ -80,7 +109,7 @@
     return img;
   }
 
-  function itemCard(item, editable = false) {
+  function itemCard(item, editable = false, compact = false) {
     const card = node("article", "", "packaging-card");
     const art = node("div", "", "packaging-art");
     if (item.image_type) {
@@ -91,16 +120,29 @@
     const description = node("div", "", "packaging-card-body");
     description.append(node("p", `${item.brand} · ${item.kind}`, "packaging-context"), node("h3", item.name));
     const specs = node("dl", "", "packaging-specs");
-    const details = [["Packaging SKU", item.sku], ["Internal raw material", item.raw_name], ["Dimensions", item.dimensions]];
+    const primary = [["Packaging SKU", item.sku], ["Dimensions", item.dimensions]];
+    const details = [["Internal raw material", item.raw_name]];
     if (item.used_by) details.push(["Used by", item.used_by]);
     if (item.status) details.push(["Status", item.status]);
     if (item.supplier) details.push(["Supplier", item.supplier]);
-    for (const [label, value] of details) {
+    for (const [label, value] of compact ? primary : [...primary, ...details]) {
       const row = node("div");
       row.append(node("dt", label), node("dd", value || "Not provided"));
       specs.append(row);
     }
     description.append(specs);
+    if (compact) {
+      const extra = node("details", "", "packaging-card-extra");
+      extra.append(node("summary", "Specifications"));
+      const secondary = node("dl", "", "packaging-specs");
+      for (const [label, value] of details) {
+        const row = node("div");
+        row.append(node("dt", label), node("dd", value || "Not provided"));
+        secondary.append(row);
+      }
+      extra.append(secondary);
+      description.append(extra);
+    }
     if (item.review.length) description.append(node("p", item.review.join(" · "), "packaging-review"));
     if (editable) {
       const controls = node("div", "", "packaging-card-actions");
@@ -112,47 +154,89 @@
     return card;
   }
 
+  function guideSettings() {
+    savedGuide = { query: search.value, brand: brandFilter.value, kind: typeFilter.value,
+      review: reviewFilter.value, supplier: supplierFilter.value, limit: guideOffset };
+    try { sessionStorage.setItem(settingsKey, JSON.stringify(savedGuide)); } catch {}
+  }
+
+  function appendGuidePage(limit = pageSize) {
+    guideList.append(...filteredGuide.slice(guideOffset, limit).map((item) => itemCard(item, inventory.canManage, true)));
+    guideOffset = Math.min(limit, filteredGuide.length);
+    id("packaging-more").hidden = guideOffset >= filteredGuide.length;
+    guideSettings();
+  }
+
   function renderGuide(message = "") {
     if (!inventory) return;
     const { items, canManage } = inventory;
-    const brands = [...new Set(items.map((item) => item.brand))];
-    options(brandFilter, brands);
-    id("packaging-brand-options").replaceChildren(...brands.map((brand) => new Option(brand, brand)));
-    const visible = items.filter((item) => matches(item, search.value) &&
+    if (optionSource !== items) {
+      const brands = [...new Set(items.map((item) => item.brand))];
+      const suppliers = [...new Set(items.map((item) => item.supplier).filter(Boolean))].sort();
+      options(brandFilter, brands);
+      options(supplierFilter, suppliers);
+      if (brands.includes(savedGuide.brand)) brandFilter.value = savedGuide.brand;
+      if (suppliers.includes(savedGuide.supplier)) supplierFilter.value = savedGuide.supplier;
+      id("packaging-brand-options").replaceChildren(...brands.map((brand) => new Option(brand, brand)));
+      optionSource = items;
+    }
+    filteredGuide = items.filter((item) => matches(item, search.value) &&
       (!brandFilter.value || item.brand === brandFilter.value) &&
       (!typeFilter.value || item.kind === typeFilter.value) &&
-      (!reviewFilter.value || item.review.length));
-    guideList.replaceChildren(...visible.map((item) => itemCard(item, canManage)));
+      (!reviewFilter.value || item.review.length) &&
+      (!supplierFilter.value || item.supplier === supplierFilter.value));
+    const limit = Math.max(pageSize, savedGuide.limit || 0);
+    guideOffset = 0;
+    guideList.replaceChildren();
+    appendGuidePage(limit);
     id("packaging-add").hidden = !canManage;
-    const count = visible.length ? `${visible.length} of ${items.length} packaging items` :
+    id("packaging-reset").hidden = !(search.value || brandFilter.value || typeFilter.value || reviewFilter.value || supplierFilter.value);
+    const count = filteredGuide.length ? `${filteredGuide.length} of ${items.length} packaging items` :
       items.length ? "No packaging matches these filters." : "No packaging has been recorded.";
     guideStatus.textContent = message ? `${message} ${count}` : count;
   }
 
   async function getInventory(refresh = false) {
-    if (inventory && !refresh) return inventory;
+    if (inventory && !refresh && Date.now() - inventoryAt < 45000) return inventory;
     if (!guideRequest) {
-      guideRequest = api().then((data) => { inventory = data; return data; }).finally(() => { guideRequest = null; });
+      guideRequest = api().then((data) => {
+        inventory = data;
+        inventoryAt = Date.now();
+        return data;
+      }).finally(() => { guideRequest = null; });
     }
     return guideRequest;
   }
 
-  async function openGuide() {
-    id("packaging-retry").hidden = true;
-    guideStatus.textContent = "Loading packaging…";
+  function showRetry(control, error) {
+    control.hidden = false;
+    control.dataset.session = String(error.status === 401);
+    control.textContent = error.status === 401 ? "Reconnect session" : "Retry";
+  }
+
+  async function openGuide(refresh = false) {
+    const retry = id("packaging-retry");
+    retry.hidden = true;
+    if (!inventory) {
+      guideStatus.textContent = "Loading packaging…";
+      guideList.replaceChildren(...Array.from({ length: 4 }, () => node("span", "", "packaging-skeleton")));
+    }
     guideList.setAttribute("aria-busy", "true");
     try {
-      await getInventory(true);
-      renderGuide();
+      const displayedInventory = inventory && !refresh ? inventory : null;
+      if (displayedInventory) renderGuide();
+      await getInventory(refresh);
+      if (inventory !== displayedInventory) renderGuide();
     } catch (error) {
       guideStatus.textContent = error.message;
-      id("packaging-retry").hidden = false;
+      if (!inventory) guideList.replaceChildren();
+      showRetry(retry, error);
     } finally {
       guideList.removeAttribute("aria-busy");
     }
   }
 
-  async function openSuppliers() {
+  async function openSuppliers(refresh = false) {
     const status = id("packaging-suppliers-status");
     const list = id("packaging-suppliers-list");
     const retry = id("packaging-suppliers-retry");
@@ -164,7 +248,7 @@
     }
     status.textContent = "Loading suppliers…";
     try {
-      const { items } = await getInventory(true);
+      const { items } = await getInventory(refresh);
       const suppliers = new Map();
       for (const item of items) {
         if (!item.supplier) continue;
@@ -173,38 +257,62 @@
       }
       for (const [name, entries] of [...suppliers].sort(([a], [b]) => a.localeCompare(b))) {
         const card = node("li", "", "packaging-card-body packaging-supplier");
+        const link = node("a", "View packaging", "packaging-guide-link");
+        link.href = "#packaging";
+        link.setAttribute("aria-label", `View packaging from ${name}`);
+        link.addEventListener("click", () => {
+          search.value = brandFilter.value = typeFilter.value = reviewFilter.value = "";
+          options(supplierFilter, [...suppliers.keys()].sort());
+          supplierFilter.value = name;
+          guideOffset = 0;
+          guideSettings();
+        });
         card.append(node("h2", name), node("p", `${entries.length} packaging items`, "packaging-context"),
-          node("p", [...new Set(entries.map((item) => item.kind))].sort().join(" · "), "packaging-context"));
+          node("p", [...new Set(entries.map((item) => item.kind))].sort().join(" · "), "packaging-context"), link);
         list.append(card);
       }
       status.textContent = suppliers.size ? `${suppliers.size} suppliers` : "No suppliers have been recorded.";
     } catch (error) {
       status.textContent = error.message;
-      retry.hidden = false;
+      showRetry(retry, error);
     }
   }
 
   function showProductItems(product) {
     assignmentForm.hidden = true;
+    updateDraft(assignmentDraft, assignmentCancel, false);
     productList.hidden = false;
     productList.replaceChildren(...product.items.map((item) => itemCard(item)));
     productStatus.textContent = product.items.length ? `${product.items.length} assigned packaging items` : "No packaging has been assigned to this product.";
     manage.hidden = !product.canManage;
   }
 
+  function productIsOpen() {
+    return productDialog.open && !productPane.hidden;
+  }
+
   async function readProduct(product) {
+    productRequest?.abort();
+    const controller = new AbortController();
+    productRequest = controller;
     productStatus.textContent = "Loading assigned packaging…";
     id("packaging-product-retry").hidden = true;
     try {
-      const result = await api(product.params);
-      if (product !== currentProduct || !productDialog.open) return;
+      const key = JSON.stringify(product.params);
+      const cached = productCache.get(key);
+      const result = cached && Date.now() - cached.at < 45000
+        ? cached.data : await api(product.params, undefined, controller.signal);
+      if (product !== currentProduct || !productIsOpen()) return;
+      if (result !== cached?.data) productCache.set(key, { data: result, at: Date.now() });
       Object.assign(product, result);
       showProductItems(product);
       return true;
     } catch (error) {
-      if (product !== currentProduct || !productDialog.open) return;
+      if (controller.signal.aborted || product !== currentProduct || !productIsOpen()) return;
       productStatus.textContent = error.message;
-      id("packaging-product-retry").hidden = false;
+      showRetry(id("packaging-product-retry"), error);
+    } finally {
+      if (productRequest === controller) productRequest = null;
     }
   }
 
@@ -214,13 +322,64 @@
       product: JSON.stringify([product.internalSku || "", product.customerSku || "", product.name])
     } };
     id("packaging-product-context").textContent =
-      `${range.client} · ${range.label} · ${product.name} · Internal SKU: ${product.internalSku || "Not provided"} · Customer SKU: ${product.customerSku || "Not provided"}`;
+      `Internal SKU ${product.internalSku || "not provided"} · Customer SKU ${product.customerSku || "not provided"}`;
     assignmentForm.hidden = true;
     productList.hidden = false;
     productList.replaceChildren();
     manage.hidden = true;
-    productDialog.showModal();
+    productPane.scrollTop = 0;
     readProduct(currentProduct);
+  }
+
+  function isEditingAssignments() {
+    return productIsOpen() && !assignmentForm.hidden;
+  }
+
+  function assignmentDirty() {
+    if (!isEditingAssignments()) return false;
+    const { items, selected } = currentProduct;
+    return items.length !== selected.size || items.some((item) => !selected.has(item.id));
+  }
+
+  function editorValues() {
+    return JSON.stringify(Array.from(new FormData(itemForm), ([key, value]) =>
+      [key, typeof value === "string" ? value : value.size ? [value.name, value.size, value.lastModified] : ""]));
+  }
+
+  function editorDirty() {
+    return editor.open && editorValues() !== editorBaseline;
+  }
+
+  function protectPage(event) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+
+  function updateDraft(status, cancel, dirty, confirm = false) {
+    status.hidden = !dirty;
+    status.textContent = dirty ? confirm ? "Discard the unsaved changes?" : "Unsaved changes" : "";
+    cancel.textContent = confirm ? "Discard changes" : "Cancel";
+    cancel.dataset.discard = String(confirm);
+    if (assignmentDirty() || editorDirty()) window.addEventListener("beforeunload", protectPage);
+    else window.removeEventListener("beforeunload", protectPage);
+    if (confirm) {
+      cancel.focus({ preventScroll: true });
+      cancel.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function canLeaveProduct() {
+    if (productDialog.hasAttribute("aria-busy")) return false;
+    if (!assignmentDirty()) return true;
+    updateDraft(assignmentDraft, assignmentCancel, true, true);
+    return false;
+  }
+
+  function clearProduct() {
+    productRequest?.abort();
+    currentProduct = null;
+    assignmentForm.hidden = true;
+    updateDraft(assignmentDraft, assignmentCancel, false);
   }
 
   function renderAssignmentOptions() {
@@ -252,39 +411,52 @@
     manage.disabled = true;
     try {
       await getInventory();
-      if (product !== currentProduct || !productDialog.open) return;
+      if (product !== currentProduct || !productIsOpen()) return;
       product.selected = new Set(product.items.map((item) => item.id));
       assignmentForm.reset();
       manage.hidden = true;
       productList.hidden = true;
       assignmentForm.hidden = false;
+      updateDraft(assignmentDraft, assignmentCancel, false);
       productStatus.textContent = "";
       renderAssignmentOptions();
       assignmentSearch.focus();
     } catch (error) {
-      if (product === currentProduct && productDialog.open) productStatus.textContent = error.message;
+      if (product === currentProduct && productIsOpen()) productStatus.textContent = error.message;
     } finally {
       manage.disabled = false;
     }
   }
 
+  const disabledControls = new WeakMap();
   function pending(form, value) {
     const dialog = form.closest("dialog");
-    if (value) dialog.setAttribute("aria-busy", "true");
-    else dialog.removeAttribute("aria-busy");
-    for (const control of dialog.querySelectorAll("button, input, select")) control.disabled = value;
+    if (value) {
+      dialog.setAttribute("aria-busy", "true");
+      const controls = Array.from(dialog.querySelectorAll("button, input, select"), (control) => [control, control.disabled]);
+      disabledControls.set(form, controls);
+      for (const [control] of controls) control.disabled = true;
+    } else {
+      dialog.removeAttribute("aria-busy");
+      for (const [control, disabled] of disabledControls.get(form) || []) control.disabled = disabled;
+      disabledControls.delete(form);
+    }
   }
 
   assignmentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (productDialog.hasAttribute("aria-busy")) return;
     const product = currentProduct;
+    const confirmed = id("assignment-verified").checked;
     pending(assignmentForm, true);
     productStatus.textContent = "Saving assignments…";
     try {
       await api(undefined, { action: "assign", ...product.params, expected: product.items.map((item) => item.id),
-        selected: [...product.selected], confirmed: id("assignment-verified").checked });
-      if (await readProduct(product)) productStatus.textContent = "Packaging assignments saved.";
+        selected: [...product.selected], confirmed });
+      productCache.delete(JSON.stringify(product.params));
+      product.items = inventory.items.filter((item) => product.selected.has(item.id)).sort((a, b) => a.name.localeCompare(b.name));
+      showProductItems(product);
+      productStatus.textContent = "Packaging assignments saved.";
     } catch (error) {
       productStatus.textContent = error.message;
     } finally {
@@ -303,11 +475,15 @@
       itemForm.elements[key].value = item?.[key] || "";
     }
     itemForm.elements.dimensions_unverified.checked = Boolean(item?.dimensions_unverified);
+    editorBaseline = editorValues();
     editor.showModal();
+    updateDraft(editorDraft, editorCancel, false);
   }
 
   function upload(file) {
-    if (file.size > 262144) throw new Error("Choose an image up to 256 KB.");
+    if (file.size > 262144 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      throw new Error("Choose a PNG, JPEG or WebP image up to 256 KB.");
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve({ type: file.type, data: reader.result.split(",")[1] });
@@ -335,6 +511,7 @@
       const { item } = await api(undefined, { ...payload, action: entry ? "edit" : "add", id: entry?.id, version: entry?.version });
       inventory.items = [...inventory.items.filter((row) => row.id !== item.id), item]
         .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+      productCache.clear();
       editor.close();
       renderGuide("Packaging saved.");
       id("packaging-add").focus();
@@ -362,6 +539,7 @@
     try {
       await api(undefined, { action: "delete", id: itemId, version });
       inventory.items = inventory.items.filter((item) => item.id !== itemId);
+      productCache.clear();
       confirmation.close();
       renderGuide("Packaging deleted.");
       id("packaging-add").focus();
@@ -372,23 +550,68 @@
     }
   });
 
-  for (const dialog of [productDialog, editor, confirmation]) {
-    dialog.addEventListener("cancel", (event) => {
-      if (dialog.hasAttribute("aria-busy")) event.preventDefault();
-    });
+  function closeEditor(discard = false) {
+    if (editor.hasAttribute("aria-busy")) return;
+    if (editorDirty() && !discard) {
+      updateDraft(editorDraft, editorCancel, true, true);
+      return;
+    }
+    editor.close();
   }
+  editor.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeEditor();
+  });
+  editor.addEventListener("close", () => updateDraft(editorDraft, editorCancel, false));
+  confirmation.addEventListener("cancel", (event) => {
+    if (confirmation.hasAttribute("aria-busy")) event.preventDefault();
+  });
+  itemForm.addEventListener("input", () => updateDraft(editorDraft, editorCancel, editorDirty()));
+  itemForm.elements.image.addEventListener("change", () => updateDraft(editorDraft, editorCancel, editorDirty()));
   options(typeFilter, kinds);
   options(itemForm.elements.kind, kinds);
-  search.addEventListener("input", () => renderGuide());
-  for (const filter of [brandFilter, typeFilter, reviewFilter]) filter.addEventListener("change", () => renderGuide());
-  id("packaging-retry").addEventListener("click", openGuide);
-  id("packaging-suppliers-retry").addEventListener("click", openSuppliers);
-  id("packaging-product-retry").addEventListener("click", () => readProduct(currentProduct));
+  if (kinds.includes(savedGuide.kind)) typeFilter.value = savedGuide.kind;
+  if (savedGuide.review === "review") reviewFilter.value = "review";
+  function applyGuideFilters() {
+    guideOffset = 0;
+    guideSettings();
+    renderGuide();
+  }
+  search.addEventListener("input", () => {
+    clearTimeout(queryTimer);
+    queryTimer = setTimeout(applyGuideFilters, 120);
+  });
+  for (const filter of [brandFilter, typeFilter, reviewFilter, supplierFilter]) filter.addEventListener("change", applyGuideFilters);
+  id("packaging-more").addEventListener("click", () => {
+    const firstNew = guideOffset;
+    appendGuidePage(guideOffset + pageSize);
+    const card = guideList.children[firstNew];
+    if (!card) return;
+    card.tabIndex = -1;
+    card.focus();
+  });
+  id("packaging-reset").addEventListener("click", () => {
+    search.value = brandFilter.value = typeFilter.value = reviewFilter.value = supplierFilter.value = "";
+    applyGuideFilters();
+    search.focus();
+  });
+  for (const [control, again] of [
+    [id("packaging-retry"), () => openGuide(true)], [id("packaging-suppliers-retry"), () => openSuppliers(true)],
+    [id("packaging-product-retry"), () => readProduct(currentProduct)]
+  ]) control.addEventListener("click", () => {
+    if (control.dataset.session === "true") location.reload();
+    else again();
+  });
   id("packaging-add").addEventListener("click", () => openEditor());
-  id("packaging-edit-cancel").addEventListener("click", () => editor.close());
+  id("packaging-editor-close").addEventListener("click", () => closeEditor());
+  editorCancel.addEventListener("click", () => closeEditor(editorCancel.dataset.discard === "true"));
   id("packaging-delete-cancel").addEventListener("click", () => confirmation.close());
   manage.addEventListener("click", editAssignments);
-  id("assignment-cancel").addEventListener("click", () => {
+  assignmentCancel.addEventListener("click", () => {
+    if (assignmentDirty() && assignmentCancel.dataset.discard !== "true") {
+      updateDraft(assignmentDraft, assignmentCancel, true, true);
+      return;
+    }
     showProductItems(currentProduct);
     manage.focus();
   });
@@ -399,6 +622,7 @@
     else currentProduct.selected.delete(value);
     id("assignment-count").textContent = `${currentProduct.selected.size} selected`;
     id("assignment-verified").checked = false;
+    updateDraft(assignmentDraft, assignmentCancel, assignmentDirty());
   });
-  window.NoblePackaging = { openGuide, openProduct, openSuppliers };
+  window.NoblePackaging = { openGuide, openProduct, openSuppliers, canLeaveProduct, clearProduct, isEditingAssignments };
 })();

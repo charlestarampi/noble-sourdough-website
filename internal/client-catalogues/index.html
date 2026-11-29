@@ -15,10 +15,14 @@
   <a class="skip" href="#main">Skip to catalogue</a>
   <div class="workspace sidebar-collapsed">
     <aside class="sidebar">
-      <div class="brand"><img src="assets/logo.webp" alt="Noble Sourdough" width="163" height="65"></div>
-      <nav id="catalogue-nav" aria-label="Client ranges" class="range-nav">
-        <h2>Client catalogues</h2>
-        <div id="client-list" class="range-list"></div>
+      <div class="brand"><img src="assets/noble-icon-cream.webp" alt="Noble Sourdough" width="76" height="76"></div>
+      <nav id="catalogue-nav" aria-label="Client catalogues" class="range-nav">
+        <header class="client-menu-header">
+          <button id="client-sidebar-back" class="client-menu-back" type="button" aria-label="Back to client catalogues" hidden></button>
+          <h2 id="client-sidebar-title">Client catalogues</h2>
+        </header>
+        <div id="client-list" class="client-menu-options"></div>
+        <div id="client-sidebar-catalogues" class="client-menu-options client-menu-catalogues" role="group" aria-labelledby="client-sidebar-title" hidden></div>
       </nav>
       <div class="sidebar-foot">Noble Sourdough <span>Internal preview</span></div>
     </aside>
@@ -36,30 +40,25 @@
           </div>
         </div>
         <div class="header-tools">
-          <button class="button header-search" type="button" id="mobile-search" aria-label="Search products" aria-expanded="false" aria-controls="catalogue-search" disabled><span class="search-icon" aria-hidden="true"></span></button>
           <details id="mobile-account" class="profile-menu" hidden>
             <summary>Account</summary>
           </details>
         </div>
         <span>Local preview</span>
-      </header>
-      <nav class="profile-sections" aria-label="Product Profile sections">
-        <button type="button" id="profile-products" aria-controls="catalogue-content" disabled>Product Profile</button>
-        <a href="#overview" id="profile-clients">Clients &amp; Packaging Guide</a>
-        <a href="#suppliers" id="profile-suppliers">Suppliers</a>
-      </nav>
-      <section id="client-overview" class="content client-overview" aria-labelledby="client-overview-title" hidden>
-        <nav class="directory-sections" aria-label="Clients and packaging">
-          <a href="#overview" aria-current="page">Clients</a><a href="#packaging">Packaging Guide</a>
+        <nav class="profile-sections" aria-label="Product Profile sections">
+          <button type="button" id="profile-products" aria-controls="catalogue-content" disabled>Products</button>
+          <a href="#overview" id="profile-clients">Clients</a>
+          <a href="#packaging" id="profile-packaging">Packaging Guide</a>
+          <a href="#suppliers" id="profile-suppliers">Suppliers</a>
         </nav>
+      </header>
+      <section id="client-overview" class="content client-overview" aria-labelledby="client-overview-title" hidden>
         <h1 id="client-overview-title" tabindex="-1">All clients</h1>
-        <p id="client-overview-count"></p>
+        <p id="client-overview-count" role="status"></p>
+        <button id="retry-overview" type="button" class="button" hidden>Retry</button>
         <ul id="client-directory" class="client-directory"></ul>
       </section>
       <section id="packaging-guide" class="content packaging-guide" aria-labelledby="packaging-guide-title" hidden>
-        <nav class="directory-sections" aria-label="Clients and packaging">
-          <a href="#overview">Clients</a><a href="#packaging" aria-current="page">Packaging Guide</a>
-        </nav>
         <div class="packaging-heading">
           <h1 id="packaging-guide-title" tabindex="-1">Packaging Guide</h1>
           <button type="button" class="button packaging-primary" id="packaging-add" hidden>Add packaging</button>
@@ -69,10 +68,15 @@
           <label>Brand<select id="packaging-brand"><option value="">All brands</option></select></label>
           <label>Type<select id="packaging-kind"><option value="">All types</option></select></label>
           <label>Review status<select id="packaging-review"><option value="">All records</option><option value="review">Needs review</option></select></label>
+          <label id="packaging-supplier-filter" hidden>Supplier<select id="packaging-supplier"><option value="">All suppliers</option></select></label>
         </div>
         <p id="packaging-status" class="packaging-status" role="status"></p>
-        <button type="button" class="button" id="packaging-retry" hidden>Retry</button>
+        <div class="packaging-tools">
+          <button type="button" class="button" id="packaging-retry" hidden>Retry</button>
+          <button type="button" class="button" id="packaging-reset" hidden>Reset filters</button>
+        </div>
         <div id="packaging-list" class="packaging-grid"></div>
+        <button type="button" class="button packaging-more" id="packaging-more" hidden>Show more packaging</button>
       </section>
       <section id="packaging-suppliers" class="content packaging-guide" aria-labelledby="packaging-suppliers-title" hidden>
         <h1 id="packaging-suppliers-title" tabindex="-1">Suppliers</h1>
@@ -82,7 +86,12 @@
         <a class="packaging-guide-link" href="#packaging">Open the Packaging Guide</a>
       </section>
       <div id="catalogue-content" class="content">
-        <p class="mobile-catalogue-title">Client catalogues</p>
+        <div class="range-context">
+          <a href="#overview">All clients</a>
+          <button id="client-menu-toggle" class="button client-picker" type="button" popovertarget="client-menu" aria-controls="client-menu" aria-expanded="false" aria-haspopup="dialog" disabled>
+            Switch catalogue <span class="client-picker-arrow" aria-hidden="true"></span>
+          </button>
+        </div>
         <section class="hero" aria-labelledby="range-title">
           <div class="hero-copy">
             <p class="eyebrow" id="client-label">Client catalogue</p>
@@ -106,10 +115,10 @@
           <div id="catalogue-controls" class="toolbar" hidden>
             <p class="filter-title" aria-hidden="true">Filters</p>
             <div class="filters" role="group" aria-label="Filter products">
-              <button type="button" data-filter="all" aria-pressed="true"><span class="filter-photo" aria-hidden="true"></span><span class="filter-label">All products</span></button>
-              <button id="missing-skus" type="button" data-filter="missing-sku" aria-pressed="false"><span class="filter-photo" aria-hidden="true"></span><span class="filter-label">Missing SKUs</span></button>
-              <button type="button" data-filter="with" aria-pressed="false"><span class="filter-photo" aria-hidden="true"></span><span class="filter-label">With photos</span></button>
-              <button type="button" data-filter="review" aria-pressed="false"><span class="filter-photo" aria-hidden="true"></span><span class="filter-label">Needs review</span></button>
+              <button type="button" data-filter="all" aria-pressed="true"><span class="filter-label">All products</span></button>
+              <button id="missing-skus" type="button" data-filter="missing-sku" aria-pressed="false"><span class="filter-label">Missing SKUs</span></button>
+              <button type="button" data-filter="with" aria-pressed="false"><span class="filter-label">With photos</span></button>
+              <button type="button" data-filter="review" aria-pressed="false"><span class="filter-label">Needs review</span></button>
             </div>
             <div class="view-tools">
               <label class="sort-control">
@@ -143,26 +152,25 @@
             </div>
             <div id="empty" class="empty" hidden><p>No products match your search or filters.</p></div>
             <div id="error" class="empty" hidden>
-              <p role="alert">The catalogue couldn’t load. Check your connection and try again.</p>
+              <p id="catalogue-error-message" role="alert"></p>
               <button id="retry-catalogue" class="button" type="button">Retry</button>
+              <button id="refresh-catalogue-session" class="button" type="button" hidden>Reconnect session</button>
             </div>
           </div>
         </section>
       </div>
     </main>
   </div>
-  <nav class="catalogue-dock" aria-label="Catalogue shortcuts">
-    <button id="overview-tab" type="button" aria-controls="client-overview" disabled>Overview</button>
-    <button id="client-menu-toggle" class="client-picker" type="button" popovertarget="client-menu" aria-controls="client-menu" aria-expanded="false" aria-haspopup="dialog" disabled>
-      Clients <span class="client-picker-arrow" aria-hidden="true"></span>
-    </button>
-    <button type="button" data-scroll-target="products-title">Products</button>
-  </nav>
   <dialog id="client-menu" class="client-menu" popover="auto" aria-labelledby="client-menu-title">
     <header class="client-menu-header">
       <button id="client-menu-back" class="client-menu-back" type="button" aria-label="Back to client catalogues" hidden></button>
       <h2 id="client-menu-title">Client catalogues</h2>
     </header>
+    <label class="client-menu-search">
+      <span class="sr-only">Find a client catalogue</span>
+      <input id="client-menu-search" type="search" placeholder="Find a client or catalogue">
+    </label>
+    <p id="client-menu-empty" class="client-menu-empty" role="status" hidden>No client catalogues match your search.</p>
     <div id="client-menu-options" class="client-menu-options"></div>
     <div id="client-menu-catalogues" class="client-menu-options client-menu-catalogues" role="group" aria-labelledby="client-menu-title" hidden></div>
   </dialog>
@@ -189,8 +197,15 @@
 
   <dialog id="product-detail" aria-labelledby="detail-title">
     <div class="dialog-header">
-      <p id="detail-range" class="eyebrow"></p>
+      <div class="detail-heading">
+        <p id="detail-range" class="eyebrow"></p>
+        <h2 id="detail-title" tabindex="-1"></h2>
+      </div>
       <button id="close" type="button" class="round-button" aria-label="Close product details">×</button>
+    </div>
+    <div class="detail-sections" role="group" aria-label="Product information">
+      <button class="button detail-section" id="show-product-details" type="button" aria-controls="detail-scroll" aria-pressed="true">Product details</button>
+      <button class="button detail-section" id="view-packaging" type="button" aria-controls="product-packaging" aria-pressed="false">View Packaging</button>
     </div>
     <div id="detail-scroll" class="detail-scroll" tabindex="0" role="region" aria-labelledby="detail-title">
       <div class="detail-layout">
@@ -204,9 +219,7 @@
         </div>
         <div class="detail-copy">
           <div class="detail-heading">
-            <p id="mobile-detail-range" class="eyebrow mobile-detail-range"></p>
             <p class="eyebrow"><span id="detail-bake-label">Bake status · </span><span id="detail-bake-status"></span></p>
-            <h2 id="detail-title"></h2>
           </div>
           <p class="detail-description"><span id="detail-description-label">Description: </span><span id="detail-description"></span></p>
           <dl class="product-details">
@@ -217,22 +230,11 @@
             <div class="detail-customer-sku"><dt>Customer SKU</dt><dd><span id="client-sku"></span><button id="copy-customer-sku" type="button" aria-label="Copy Customer SKU" hidden>Copy</button></dd></div>
           </dl>
           <p id="sku-note" class="sku-note" hidden></p>
-          <button class="button detail-packaging-button" id="view-packaging" type="button" aria-haspopup="dialog">View Packaging</button>
         </div>
       </div>
     </div>
-    <nav id="item-controls" class="item-controls" aria-label="Browse products" hidden>
-      <button id="previous-item" type="button" aria-label="Previous item">←&nbsp; Previous</button>
-      <span role="status"><span class="sr-only">Item </span><span id="item-index"></span></span>
-      <button id="next-item" type="button" aria-label="Next item">Next &nbsp;→</button>
-    </nav>
-    <p id="item-feedback" class="item-feedback" role="status" aria-atomic="true"></p>
-  </dialog>
-  <dialog id="product-packaging" class="packaging-dialog" aria-labelledby="product-packaging-title">
-    <header class="packaging-heading">
-      <h2 id="product-packaging-title">Product packaging</h2>
-      <form method="dialog"><button type="submit" class="button round-button" aria-label="Close product packaging">×</button></form>
-    </header>
+  <section id="product-packaging" class="detail-scroll product-packaging" aria-labelledby="product-packaging-title" hidden>
+    <h3 id="product-packaging-title">Product packaging</h3>
     <p id="packaging-product-context" class="packaging-context"></p>
     <p id="packaging-product-status" class="packaging-status" role="status"></p>
     <button type="button" class="button" id="packaging-product-retry" hidden>Retry</button>
@@ -247,17 +249,26 @@
       </fieldset>
       <label class="packaging-check"><input type="checkbox" id="assignment-verified" required> I verified these choices for this product and client catalogue.</label>
       <div class="packaging-actions">
+        <p id="assignment-draft" class="draft-status" role="status" hidden></p>
         <button type="button" class="button" id="assignment-cancel">Cancel</button>
         <button type="submit" class="button packaging-primary">Save assignments</button>
       </div>
     </form>
+  </section>
+    <nav id="item-controls" class="item-controls" aria-label="Browse products" hidden>
+      <button id="previous-item" type="button" aria-label="Previous item">←&nbsp; Previous</button>
+      <span role="status"><span class="sr-only">Item </span><span id="item-index"></span></span>
+      <button id="next-item" type="button" aria-label="Next item">Next &nbsp;→</button>
+    </nav>
+    <p id="item-feedback" class="item-feedback" role="status" aria-atomic="true"></p>
   </dialog>
-  <dialog id="packaging-editor" class="packaging-dialog" aria-labelledby="packaging-editor-title">
+  <dialog id="packaging-editor" class="packaging-dialog packaging-editor" aria-labelledby="packaging-editor-title">
     <header class="packaging-heading">
       <h2 id="packaging-editor-title">Packaging item</h2>
-      <form method="dialog"><button type="submit" class="button round-button" aria-label="Close packaging editor">×</button></form>
+      <button id="packaging-editor-close" type="button" class="button round-button" aria-label="Close packaging editor">×</button>
     </header>
     <form id="packaging-item-form">
+      <div class="packaging-editor-body">
       <div class="packaging-form-grid">
         <label class="packaging-field">Packaging name (required)<input name="name" maxlength="240" required></label>
         <label class="packaging-field">Internal raw material name<input name="raw_name" maxlength="300"></label>
@@ -273,8 +284,10 @@
       <label class="packaging-check"><input type="checkbox" name="dimensions_unverified"> Dimensions need verification</label>
       <label class="packaging-field">Image (PNG, JPEG or WebP, up to 256 KB)<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
       <label class="packaging-check" id="packaging-remove-image" hidden><input type="checkbox" name="remove_image"> Remove current image</label>
+      </div>
       <p id="packaging-editor-status" class="packaging-status" role="status"></p>
       <div class="packaging-actions">
+        <p id="packaging-editor-draft" class="draft-status" role="status" hidden></p>
         <button type="button" class="button" id="packaging-edit-cancel">Cancel</button>
         <button type="submit" class="button packaging-primary">Save packaging</button>
       </div>

@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 
@@ -17,6 +17,7 @@ const media = {
   "image/jpeg": (b) => b.subarray(0, 3).toString("hex") === "ffd8ff",
   "image/webp": (b) => b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP"
 };
+let catalogueSnapshot;
 
 class PackagingError extends Error {
   constructor(status, message) {
@@ -123,7 +124,17 @@ async function verifyProduct(contentRoot, range, key) {
       typeof key !== "string" || !key || key.length > 600 || key.includes("\0")) {
     throw new PackagingError(400, "Choose a valid client catalogue and product.");
   }
-  const catalogue = JSON.parse(await readFile(join(contentRoot, "catalogues.json"), "utf8"));
+  const file = join(contentRoot, "catalogues.json");
+  const info = await stat(file);
+  const stamp = `${file}:${info.mtimeMs}:${info.size}`;
+  if (catalogueSnapshot?.stamp !== stamp) {
+    catalogueSnapshot = { stamp, data: readFile(file, "utf8").then(JSON.parse) };
+  }
+  const snapshot = catalogueSnapshot;
+  const catalogue = await snapshot.data.catch((error) => {
+    if (catalogueSnapshot === snapshot) catalogueSnapshot = null;
+    throw error;
+  });
   if (catalogue.ranges.find((entry) => entry.id === range)?.products.filter((product) => productKey(product) === key).length !== 1) {
     throw new PackagingError(409, "This product could not be verified in its current client catalogue.");
   }
@@ -155,11 +166,14 @@ export async function servePackaging(request, response, url, { guest, canManage,
       const id = url.searchParams.get("image");
       if (id !== null) {
         if (!uuid.test(id)) throw new PackagingError(404, "Packaging image unavailable.");
-        const [image] = await database(items, { select: "image_type,image_data", id: `eq.${id}` });
+        const [image] = await database(items, { select: "image_type,image_data,version", id: `eq.${id}` });
         if (!image?.image_data?.startsWith("\\x") || !Object.hasOwn(media, image.image_type)) {
           throw new PackagingError(404, "Packaging image unavailable.");
         }
         const bytes = Buffer.from(image.image_data.slice(2), "hex");
+        if (guest && url.searchParams.get("v") === String(image.version)) {
+          response.setHeader("Cache-Control", "private, max-age=1800");
+        }
         response.writeHead(200, { "Content-Type": image.image_type, "Content-Length": bytes.length });
         return response.end(bytes);
       }

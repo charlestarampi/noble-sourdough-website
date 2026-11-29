@@ -7,6 +7,9 @@
   };
   const dialog = id("product-detail");
   const detailScroll = id("detail-scroll");
+  const packagingPane = id("product-packaging");
+  const detailsButton = id("show-product-details");
+  const packagingButton = id("view-packaging");
   const detailCopy = dialog.querySelector(".detail-copy");
   const photoStage = id("detail-media");
   const photoControls = id("photo-controls");
@@ -19,13 +22,11 @@
   const table = id("table-view");
   const rows = id("product-rows");
   const search = id("search");
-  const searchPanel = id("catalogue-search");
   const sort = id("sort-products");
   const reset = id("reset-products");
   const sidebarToggle = id("sidebar-toggle");
   const overview = id("client-overview");
   const overviewTitle = id("client-overview-title");
-  const overviewTab = id("overview-tab");
   const clientRangePicker = id("client-range-picker");
   const clientRangeOptions = id("client-range-picker-options");
   const catalogueContent = id("catalogue-content");
@@ -36,8 +37,8 @@
   ]);
   const productSection = id("profile-products");
   const clientSection = id("profile-clients");
+  const packagingSection = id("profile-packaging");
   const supplierSection = id("profile-suppliers");
-  const mobileSearch = id("mobile-search");
   const mobileAccount = id("mobile-account");
   const pageHeader = document.querySelector(".page-header");
   const profileActions = pageHeader.querySelector(".profile-actions");
@@ -47,12 +48,18 @@
   const viewButtons = [...document.querySelectorAll("[data-view]")];
   const clientMenu = id("client-menu");
   const clientMenuToggle = id("client-menu-toggle");
-  const clientMenuOptions = id("client-menu-options");
-  const clientMenuCatalogues = id("client-menu-catalogues");
-  const clientMenuTitle = id("client-menu-title");
-  const clientMenuBack = id("client-menu-back");
+  const clientMenuSearch = id("client-menu-search");
+  const clientSidebar = id("catalogue-nav");
+  const pickerMenu = {
+    options: id("client-menu-options"), catalogues: id("client-menu-catalogues"),
+    title: id("client-menu-title"), back: id("client-menu-back"), rows: new Map()
+  };
+  const sidebarMenu = {
+    options: id("client-list"), catalogues: id("client-sidebar-catalogues"),
+    title: id("client-sidebar-title"), back: id("client-sidebar-back"), rows: new Map()
+  };
+  const clientMenus = [pickerMenu, sidebarMenu];
   const nativeClientPopover = typeof clientMenu.showPopover === "function";
-  const rangeSources = [["production", "Production"], ["bom", "BOM reference"]];
   const rangePriority = new Map([
     ["careem-moonshot", 0],
     ["talabat-ultra-fresh", 1],
@@ -60,9 +67,6 @@
   ]);
   const fullyBakedExceptions = new Set(["gmg-frozen", "eatx", "adnh", "dunkin", "thriv", "bando", "raiz"]);
   const missingSkuButton = id("missing-skus");
-  const rangeButtons = new Map();
-  const clientMenuRows = new Map();
-  const rangeScroll = new Map();
   const order = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
   const settingsKey = "noble-product-profile-settings";
   let settings = {};
@@ -71,6 +75,8 @@
   } catch {
     // Browsing and filtering still work when storage is unavailable.
   }
+  const sectionScroll = new Map(Object.entries(settings.scroll || {}));
+  history.scrollRestoration = "manual";
   let view = settings.view === "table" ? "table" : "cards";
   let ranges = [];
   let productionDay;
@@ -86,8 +92,8 @@
   let searchTimer;
   let feedbackTimer;
   let loading = false;
-  let shortcutTarget;
-  let clientMenuParent;
+  let currentSection;
+  let presentedHash;
 
   const clientDisplayName = (range) => range.client.toUpperCase();
   const hasMissingSku = (product) => !product.internalSku || !product.customerSku;
@@ -181,6 +187,7 @@
       settings.ranges[active.id] = { search: search.value, filter, sort: sort.value };
     }
     settings.view = view;
+    settings.scroll = Object.fromEntries(sectionScroll);
     try {
       sessionStorage.setItem(settingsKey, JSON.stringify(settings));
     } catch {
@@ -193,15 +200,10 @@
     viewButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
   }
 
-  function setMobileSearch(open) {
-    searchPanel.toggleAttribute("data-mobile-open", open);
-    mobileSearch.setAttribute("aria-expanded", String(overview.hidden && (desktop.matches || open)));
-  }
-
   function syncSidebar() {
     const collapsed = desktop.matches && settings.sidebarCollapsed !== false;
     document.querySelector(".workspace").classList.toggle("sidebar-collapsed", collapsed);
-    id("catalogue-nav").inert = collapsed;
+    clientSidebar.inert = collapsed;
     sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
     const label = collapsed ? "Show client catalogues" : "Hide client catalogues";
     sidebarToggle.setAttribute("aria-label", label);
@@ -219,30 +221,18 @@
     return true;
   }
 
-  function renderFilterPhotos() {
-    if (!active) return;
-    const photos = active.products.filter((product) => product.photos.length);
-    const used = new Set();
-    for (const button of buttons) {
-      const matching = photos.filter((product) => matchesFilter(product, button.dataset.filter));
-      const product = matching.find((entry) => !used.has(entry)) || matching[0];
-      const target = button.querySelector(".filter-photo");
-      if (product) {
-        target.replaceChildren(photoImage(product.photos[0], "", true));
-        used.add(product);
-      } else {
-        target.replaceChildren();
-      }
-    }
-  }
-
   function renderProducts(animate = true) {
     if (!active) return;
-    const query = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const normalize = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+    const query = normalize(search.value).trim().split(/\s+/).filter(Boolean);
     const matches = active.products.filter((product) => {
-      const reference = [product.name, product.internalSku, product.customerSku, product.productionSku]
-        .join(" ").toLowerCase();
-      return query.every((word) => reference.includes(word));
+      const skus = [product.internalSku, product.customerSku, product.productionSku, product.productCode].filter(Boolean);
+      const reference = normalize([product.name, ...skus, active.client, active.label].join(" "));
+      const skuReferences = skus.map((sku) => normalize(String(sku)).replace(/[^a-z0-9]/g, ""));
+      return query.every((word) => {
+        const compact = word.replace(/[^a-z0-9]/g, "");
+        return reference.includes(word) || (compact && skuReferences.some((sku) => sku.includes(compact)));
+      });
     });
     missingSkuButton.querySelector(".filter-label").textContent = `Missing SKUs (${matches.filter(hasMissingSku).length})`;
     const products = matches.filter((product) => matchesFilter(product, filter));
@@ -274,11 +264,9 @@
 
   function selectRange(range) {
     if (active === range) return false;
-    if (dialog.open) dialog.close();
     if (active) {
       clearTimeout(searchTimer);
       saveSettings();
-      if (!catalogueContent.hidden) rangeScroll.set(active.id, window.scrollY);
     }
     active = range;
     const hasRangeName = range.client !== range.label;
@@ -294,74 +282,62 @@
     id("photos-total").textContent = range.products.filter((product) => product.photos.length).length;
     const saved = settings.ranges?.[range.id];
     search.value = saved?.search || "";
-    setMobileSearch(Boolean(search.value));
     filter = buttons.some((button) => button.dataset.filter === saved?.filter) ? saved.filter : "all";
     sort.value = saved?.sort || "source";
     if (!sort.value) sort.value = "source";
     syncControls();
-    rangeButtons.forEach((button, rangeId) => {
-      if (rangeId === range.id) button.setAttribute("aria-current", "location");
-      else button.removeAttribute("aria-current");
-    });
     renderProducts();
-    renderFilterPhotos();
     return true;
   }
 
   function onRangeHash() {
+    if (dialog.open && !window.NoblePackaging.canLeaveProduct()) {
+      history.replaceState(history.state, "", `${location.pathname}${location.search}${presentedHash || ""}`);
+      return;
+    }
+    if (dialog.open) dialog.close();
     const overviewRequested = location.hash === overviewHash;
-    const showOverview = overviewRequested && ranges.length > 0;
+    const showOverview = overviewRequested;
     const informationPage = informationPages.get(location.hash);
     const showDirectory = showOverview || Boolean(informationPage);
-    const wasOverview = !overview.hidden;
-    const wasDirectory = catalogueContent.hidden;
-    const rangeId = overviewRequested || informationPage ? active?.id ?? settings.selectedClientRange : location.hash.slice(1);
+    const rangeId = showDirectory || !location.hash ? active?.id ?? settings.selectedClientRange : location.hash.slice(1);
     const range = ranges.find((entry) => entry.id === rangeId) || ranges[0];
-    const changed = range && selectRange(range);
-    if (showDirectory && !wasDirectory && active) rangeScroll.set(active.id, window.scrollY);
+    const nextSection = showDirectory ? location.hash : range?.id ?? "products";
+    const sectionChanged = nextSection !== currentSection;
+    if (sectionChanged && currentSection) sectionScroll.set(currentSection, window.scrollY);
+    currentSection = nextSection;
+    presentedHash = location.hash;
+    if (range) selectRange(range);
     overview.hidden = !showOverview;
     catalogueContent.hidden = showDirectory;
-    const isNewInformationPage = informationPage?.hidden;
     for (const page of informationPages.values()) page.hidden = page !== informationPage;
-    mobileSearch.hidden = Boolean(informationPage);
-    for (const tab of [productSection, clientSection, supplierSection]) tab.removeAttribute("aria-current");
-    const section = location.hash === "#suppliers" ? supplierSection : showDirectory ? clientSection : productSection;
+    for (const tab of [productSection, clientSection, packagingSection, supplierSection]) tab.removeAttribute("aria-current");
+    const section = { "#overview": clientSection, "#packaging": packagingSection, "#suppliers": supplierSection }[location.hash] || productSection;
     section.setAttribute("aria-current", "page");
-    setMobileSearch(searchPanel.hasAttribute("data-mobile-open"));
-    if (!showDirectory && active && location.hash === `#${active.id}` && settings.selectedClientRange !== active.id) {
-      settings.selectedClientRange = active.id;
-      saveSettings();
+    if (!showDirectory && active) settings.selectedClientRange = active.id;
+    saveSettings();
+    for (const menu of clientMenus) {
+      menu.options.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      const currentClient = menu.rows.get(selectedCatalogue());
+      currentClient?.setAttribute("aria-current", !showDirectory && currentClient.matches("a") ? "location" : "true");
     }
-    clientMenuOptions.querySelector("[aria-current]")?.removeAttribute("aria-current");
-    const currentClient = clientMenuRows.get(selectedCatalogue());
-    currentClient?.setAttribute("aria-current", !showDirectory && currentClient.matches("a") ? "location" : "true");
+    if (!sidebarMenu.catalogues.hidden) showClientMenuOptions(sidebarMenu);
     closeClientMenu();
-    if (informationPage) {
-      overviewTab.removeAttribute("aria-current");
-      if (isNewInformationPage) {
-        window.scrollTo(0, 0);
-        informationPage.querySelector("h1").focus({ preventScroll: true });
-      }
-      if (location.hash === "#packaging") window.NoblePackaging.openGuide();
-      if (location.hash === "#suppliers") window.NoblePackaging.openSuppliers();
-      return;
-    }
-    if (showOverview) {
-      overviewTab.setAttribute("aria-current", "page");
-      if (!wasOverview) {
-        window.scrollTo(0, 0);
-        overviewTitle.focus({ preventScroll: true });
-      }
-      return;
-    }
     if (clientRangePicker.open) clientRangePicker.close();
-    overviewTab.removeAttribute("aria-current");
-    if (shortcutTarget) {
-      jumpTo(shortcutTarget);
-      shortcutTarget = null;
-    } else if (changed || wasDirectory) {
-      window.scrollTo(0, rangeScroll.get(range?.id) || 0);
-      if (wasDirectory) id("range-title").focus({ preventScroll: true });
+    mobileAccount.open = false;
+    if (sectionChanged) {
+      const heading = informationPage?.querySelector("h1") || (showOverview ? overviewTitle : id("range-title"));
+      const scroll = sectionScroll.get(nextSection) || 0;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, scroll);
+      const loaded = location.hash === "#packaging" ? window.NoblePackaging.openGuide() :
+        location.hash === "#suppliers" ? window.NoblePackaging.openSuppliers() : null;
+      if (scroll && loaded) {
+        const position = window.scrollY;
+        loaded.then(() => {
+          if (currentSection === nextSection && window.scrollY === position) window.scrollTo(0, scroll);
+        });
+      }
     }
   }
 
@@ -370,58 +346,46 @@
   }
 
   function renderRangeOptions(companies, logos) {
-    const list = id("client-list");
-    list.replaceChildren();
-    clientMenuOptions.replaceChildren();
-    rangeButtons.clear();
-    clientMenuRows.clear();
-    for (const [source, label] of rangeSources) {
-      const group = ranges.filter((range) => range.source === source);
-      if (!group.length) continue;
-      const sidebarHeading = element("h3", label);
-      sidebarHeading.className = "range-group-heading";
-      list.append(sidebarHeading);
-      group.forEach((range) => {
-        const link = element("a");
-        link.href = `#${range.id}`;
-        link.className = "range-button";
-        link.append(element("strong", clientDisplayName(range)));
-        if (range.label !== range.client) link.append(element("small", range.label));
-        link.append(element("span", String(range.products.length)));
-        list.append(link);
-        rangeButtons.set(range.id, link);
-      });
-      const clients = [...companies].filter(([, catalogues]) => (
-        catalogues.some((range) => range.source === "production") ? "production" : catalogues[0].source
-      ) === source);
-      if (!clients.length) continue;
-      const menuGroup = element("div");
-      menuGroup.className = "client-menu-group";
-      menuGroup.append(element("h3", label));
-      clientMenuOptions.append(menuGroup);
-      clients.forEach(([company, catalogues]) => {
-        const [range] = catalogues;
-        const name = overviewClientName(company);
-        const grouped = catalogues.length > 1;
-        const item = clientMenuRow(grouped ? "button" : "a", name, grouped
-          ? `${catalogues.length} catalogues`
-          : range.label === company ? countProducts(range) : range.label);
-        const image = element("span");
-        image.className = "client-menu-logo";
-        const logo = logos.get(company);
-        const imagePath = logo ? `assets/client-logo-${logo}.webp` : range.products.find((product) => product.photos.length)?.photos[0];
-        if (imagePath) image.append(photoImage(imagePath, "", true));
-        item.prepend(image);
-        if (grouped) {
-          item.type = "button";
-          item.setAttribute("aria-controls", clientMenuCatalogues.id);
-          item.addEventListener("click", () => openClientMenuCatalogues(name, catalogues, item));
-        } else {
-          item.href = `#${range.id}`;
+    const production = [], otherClients = [];
+    for (const client of companies) {
+      const catalogues = client[1];
+      const group = catalogues.some((range) => range.source === "production") ? production : otherClients;
+      group.push(client);
+    }
+    for (const menu of clientMenus) {
+      menu.options.replaceChildren();
+      menu.rows.clear();
+      for (const [clients, label] of [[production, "Production"], [otherClients, ""]]) {
+        if (!clients.length) continue;
+        const group = element("div");
+        group.className = "client-menu-group";
+        if (label) group.append(element("h3", label));
+        for (const [company, catalogues] of clients) {
+          const [range] = catalogues;
+          const name = overviewClientName(company);
+          const grouped = catalogues.length > 1;
+          const item = clientMenuRow(grouped ? "button" : "a", name, grouped
+            ? `${catalogues.length} catalogues`
+            : range.label === company ? countProducts(range) : range.label);
+          item.dataset.keywords = [name, company, ...catalogues.map((catalogue) => catalogue.label)].join(" ").toLowerCase();
+          const image = element("span");
+          image.className = "client-menu-logo";
+          const logo = logos.get(company);
+          const imagePath = logo ? `assets/client-logo-${logo}.webp` : range.products.find((product) => product.photos.length)?.photos[0];
+          if (imagePath) image.append(photoImage(imagePath, "", true));
+          item.prepend(image);
+          if (grouped) {
+            item.type = "button";
+            item.setAttribute("aria-controls", menu.catalogues.id);
+            item.addEventListener("click", () => openClientMenuCatalogues(menu, name, catalogues, item));
+          } else {
+            item.href = `#${range.id}`;
+          }
+          group.append(item);
+          catalogues.forEach(({ id }) => menu.rows.set(id, item));
         }
-        menuGroup.append(item);
-        catalogues.forEach(({ id }) => clientMenuRows.set(id, item));
-      });
+        menu.options.append(group);
+      }
     }
   }
 
@@ -444,34 +408,57 @@
   }
 
   function focusClientMenuRow(list) {
-    const item = list.querySelector("[aria-current]") || list.querySelector(".client-menu-link");
+    const item = list.querySelector("[aria-current]:not([hidden])") || list.querySelector(".client-menu-link:not([hidden])");
     item?.focus({ preventScroll: true });
     item?.scrollIntoView({ block: "nearest" });
   }
 
-  function openClientMenuCatalogues(company, catalogues, trigger) {
-    clientMenuParent = trigger;
+  function openClientMenuCatalogues(menu, company, catalogues, trigger) {
+    menu.parent = trigger;
     const selected = selectedCatalogue();
-    clientMenuCatalogues.replaceChildren(...catalogues.map((range) => {
+    menu.catalogues.replaceChildren(...catalogues.map((range) => {
       const item = clientMenuRow("a", range.label, countProducts(range));
       item.href = `#${range.id}`;
       if (range.id === selected) item.setAttribute("aria-current", catalogueContent.hidden ? "true" : "location");
       return item;
     }));
-    clientMenuTitle.textContent = `${company} catalogues`;
-    clientMenuOptions.hidden = true;
-    clientMenuBack.hidden = false;
-    clientMenuCatalogues.hidden = false;
-    focusClientMenuRow(clientMenuCatalogues);
+    menu.title.textContent = `${company} catalogues`;
+    menu.options.hidden = true;
+    if (menu === pickerMenu) {
+      clientMenuSearch.parentElement.hidden = true;
+      id("client-menu-empty").hidden = true;
+    }
+    menu.back.hidden = false;
+    menu.catalogues.hidden = false;
+    focusClientMenuRow(menu.catalogues);
   }
 
-  function showClientMenuOptions(restoreFocus = false) {
-    clientMenuTitle.textContent = "Client catalogues";
-    clientMenuCatalogues.hidden = true;
-    clientMenuBack.hidden = true;
-    clientMenuOptions.hidden = false;
-    if (restoreFocus) clientMenuParent?.focus();
-    clientMenuParent = null;
+  function showClientMenuOptions(menu, restoreFocus = false) {
+    menu.title.textContent = "Client catalogues";
+    menu.catalogues.hidden = true;
+    menu.back.hidden = true;
+    menu.options.hidden = false;
+    if (menu === pickerMenu) {
+      clientMenuSearch.parentElement.hidden = false;
+      filterClientMenu();
+    }
+    if (restoreFocus) menu.parent?.focus();
+    menu.parent = null;
+  }
+
+  function filterClientMenu() {
+    const query = clientMenuSearch.value.toLowerCase().trim().split(/\s+/);
+    let matches = 0;
+    for (const group of pickerMenu.options.children) {
+      let count = 0;
+      for (const row of group.querySelectorAll(".client-menu-link")) {
+        row.hidden = !query.every((term) => row.dataset.keywords.includes(term));
+        if (!row.hidden) count++;
+      }
+      group.hidden = !count;
+      matches += count;
+    }
+    id("client-menu-empty").hidden = matches > 0;
   }
 
   function chooseClientCatalogue(company, catalogues) {
@@ -574,11 +561,13 @@
   }
 
   function moveItem(offset) {
+    if (window.NoblePackaging.isEditingAssignments()) return false;
     const index = detailIndex + offset;
     if (index < 0 || index >= detailProducts.length || photoDrag) return false;
     detailIndex = index;
     renderDetail();
-    if (!reducedMotion.matches) {
+    if (!packagingPane.hidden) window.NoblePackaging.openProduct(active, detailProducts[detailIndex]);
+    else if (!reducedMotion.matches) {
       itemAnimation = detailCopy.animate([
         { opacity: .72, transform: `translateX(${offset * 8}px)` },
         { opacity: 1, transform: "translateX(0)" },
@@ -611,7 +600,6 @@
     const clientName = clientDisplayName(active);
     const rangeName = active.client === active.label ? clientName : `${clientName} · ${active.label}`;
     id("detail-range").textContent = rangeName;
-    id("mobile-detail-range").textContent = rangeName;
     id("detail-title").textContent = product.name;
     const { dimensions, weight } = productSpecs(product);
     const bakeStatus = fullyBakedExceptions.has(active.id) ? product.bakeStatus?.trim() : "Fully baked";
@@ -649,6 +637,7 @@
     opener = button;
     detailProducts = visibleProducts;
     detailIndex = detailProducts.indexOf(product);
+    setProductPane(false);
     renderDetail();
     // Keep pointer-triggered focus on the dialog instead of its close button.
     dialog.toggleAttribute("autofocus", fromPointer);
@@ -658,6 +647,7 @@
 
   function closeProduct() {
     if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+    if (!window.NoblePackaging.canLeaveProduct()) return;
     if (reducedMotion.matches) {
       dialog.close();
       return;
@@ -701,8 +691,7 @@
     sort.value = "source";
     search.value = "";
     updateProducts();
-    const focusTarget = desktop.matches || searchPanel.hasAttribute("data-mobile-open") ? search : id("products-title");
-    focusTarget.focus();
+    search.focus();
   });
   sidebarToggle.addEventListener("click", () => {
     settings.sidebarCollapsed = settings.sidebarCollapsed === false;
@@ -711,7 +700,7 @@
   });
   desktop.addEventListener("change", () => {
     syncSidebar();
-    setMobileSearch(searchPanel.hasAttribute("data-mobile-open"));
+    closeClientMenu();
   });
   if (profileActions) {
     mobileAccount.append(profileActions);
@@ -723,40 +712,32 @@
     const behavior = reducedMotion.matches ? "auto" : "smooth";
     target.scrollIntoView({ block: "start", behavior });
   }
-  function catalogueShortcut(target) {
+  productSection.addEventListener("click", () => {
     if (!active) return;
-    if (!catalogueContent.hidden) jumpTo(target);
-    else {
-      shortcutTarget = target;
-      location.hash = active.id;
-    }
-  }
-  productSection.addEventListener("click", () => catalogueShortcut(id("range-title")));
-  id("view-packaging").addEventListener("click", () => {
-    window.NoblePackaging.openProduct(active, detailProducts[detailIndex]);
+    if (catalogueContent.hidden) location.hash = active.id;
+    else jumpTo(id("range-title"));
   });
-  overviewTab.addEventListener("click", () => {
-    mobileAccount.open = false;
-    if (location.hash === overviewHash) jumpTo(overviewTitle);
-    else location.hash = overviewHash;
+  function setProductPane(showPackaging) {
+    packagingPane.hidden = !showPackaging;
+    detailScroll.hidden = showPackaging;
+    detailsButton.setAttribute("aria-pressed", String(!showPackaging));
+    packagingButton.setAttribute("aria-pressed", String(showPackaging));
+  }
+  detailsButton.addEventListener("click", () => {
+    if (packagingPane.hidden || !window.NoblePackaging.canLeaveProduct()) return;
+    setProductPane(false);
+    window.NoblePackaging.clearProduct();
+  });
+  packagingButton.addEventListener("click", () => {
+    if (!packagingPane.hidden) return;
+    setProductPane(true);
+    window.NoblePackaging.openProduct(active, detailProducts[detailIndex]);
   });
   clientRangeOptions.addEventListener("click", (event) => {
     if (event.target.closest("a")) clientRangePicker.close();
   });
-  mobileSearch.addEventListener("click", () => {
-    mobileAccount.open = false;
-    const open = desktop.matches || !overview.hidden || !searchPanel.hasAttribute("data-mobile-open");
-    setMobileSearch(open);
-    if (open) catalogueShortcut(search);
-  });
-  search.addEventListener("keydown", (event) => {
-    if (desktop.matches || event.key !== "Escape") return;
-    event.preventDefault();
-    setMobileSearch(false);
-    mobileSearch.focus();
-  });
-  document.querySelectorAll("[data-scroll-target]").forEach((button) => {
-    button.addEventListener("click", () => catalogueShortcut(id(button.dataset.scrollTarget)));
+  document.addEventListener("click", (event) => {
+    if (mobileAccount.open && !mobileAccount.contains(event.target)) mobileAccount.open = false;
   });
   mobileAccount.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !mobileAccount.open) return;
@@ -771,18 +752,29 @@
     clientMenuToggle.setAttribute("aria-expanded", String(open));
     if (open) {
       mobileAccount.open = false;
-      showClientMenuOptions();
-      focusClientMenuRow(clientMenuOptions);
+      clientMenuSearch.value = "";
+      showClientMenuOptions(pickerMenu);
+      focusClientMenuRow(pickerMenu.options);
     }
   }
   function closeClientMenu() {
     if (clientMenu.open) clientMenu.close();
     else if (nativeClientPopover && clientMenu.matches(":popover-open")) clientMenu.hidePopover();
   }
+  function positionClientMenu() {
+    const bounds = clientMenuToggle.getBoundingClientRect();
+    const top = Math.max(12, Math.min(bounds.bottom + 6, window.innerHeight - 240));
+    clientMenu.style.setProperty("--menu-top", `${top}px`);
+    clientMenu.style.setProperty("--menu-left", `${bounds.right - 380}px`);
+  }
   if (nativeClientPopover) {
+    clientMenu.addEventListener("beforetoggle", (event) => {
+      if (event.newState === "open") positionClientMenu();
+    });
     clientMenu.addEventListener("toggle", (event) => setClientMenuOpen(event.newState === "open"));
   } else {
     clientMenuToggle.addEventListener("click", () => {
+      positionClientMenu();
       clientMenu.showModal();
       setClientMenuOpen(true);
     });
@@ -793,17 +785,27 @@
         event.clientY < bounds.top || event.clientY > bounds.bottom)) clientMenu.close();
     });
   }
-  clientMenuBack.addEventListener("click", () => showClientMenuOptions(true));
-  clientMenu.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || clientMenuCatalogues.hidden) return;
-    event.preventDefault();
-    showClientMenuOptions(true);
+  clientMenuSearch.addEventListener("input", filterClientMenu);
+  for (const [container, menu] of [[clientMenu, pickerMenu], [clientSidebar, sidebarMenu]]) {
+    menu.back.addEventListener("click", () => showClientMenuOptions(menu, true));
+    container.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || menu.catalogues.hidden) return;
+      event.preventDefault();
+      showClientMenuOptions(menu, true);
+    });
+  }
+  sidebarMenu.catalogues.addEventListener("click", (event) => {
+    const link = event.target.closest("a");
+    if (link && link.hash === location.hash) showClientMenuOptions(sidebarMenu, true);
   });
   clientMenu.addEventListener("click", (event) => {
     if (event.target.closest("a")) closeClientMenu();
   });
   window.addEventListener("hashchange", onRangeHash);
-  window.addEventListener("pagehide", saveSettings);
+  window.addEventListener("pagehide", () => {
+    if (currentSection) sectionScroll.set(currentSection, window.scrollY);
+    saveSettings();
+  });
   id("close").addEventListener("click", closeProduct);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -848,11 +850,13 @@
     clearTimeout(feedbackTimer);
     delete feedback.dataset.visible;
     feedback.textContent = "";
+    window.NoblePackaging.clearProduct();
     if (opener?.isConnected) opener.focus({ preventScroll: true });
     opener = null;
   });
   dialog.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.target.closest("input, select, textarea") || window.NoblePackaging.isEditingAssignments()) return;
     event.preventDefault();
     const offset = event.key === "ArrowLeft" ? -1 : 1;
     if (photoControls.contains(event.target)) movePhoto(offset);
@@ -860,18 +864,27 @@
   });
 
   const retry = id("retry-catalogue");
+  const overviewRetry = id("retry-overview");
+  const reconnect = id("refresh-catalogue-session");
   async function loadCatalogue(restoreFocus = false) {
     if (loading) return;
     loading = true;
     id("product-results").setAttribute("aria-busy", "true");
     id("catalogue-loading").hidden = false;
     id("error").hidden = true;
+    overviewRetry.hidden = true;
+    id("client-overview-count").textContent = "Loading clients…";
     id("range-title").textContent = "Loading catalogue";
     id("results").textContent = "Loading products…";
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let needsSession = false;
     try {
-      const response = await fetch("catalogues.json", { cache: "no-store" });
+      const response = await fetch("catalogues.json", { cache: "no-cache", signal: controller.signal });
+      needsSession = response.status === 401;
       if (!response.ok) throw new Error("Catalogue data unavailable");
       const { date, ranges: clients, clientLogos = {} } = await response.json();
+      if (!Array.isArray(clients)) throw new Error("Catalogue response is invalid");
       const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
       productionDay = day.format(new Date(date));
       const priority = (range) => rangePriority.get(range.id) ?? rangePriority.size;
@@ -888,11 +901,9 @@
       if (active) {
         id("catalogue-controls").hidden = false;
         search.disabled = false;
-        mobileSearch.disabled = false;
-        overviewTab.disabled = false;
         productSection.disabled = false;
         clientMenuToggle.disabled = false;
-        if (restoreFocus) search.focus();
+        if (restoreFocus) (catalogueContent.hidden ? overviewTitle : search).focus();
       } else {
         id("range-title").textContent = "Client catalogues";
         id("results").textContent = "No client catalogues available";
@@ -901,8 +912,18 @@
       id("range-title").textContent = "Catalogue unavailable";
       id("results").textContent = "";
       id("error").hidden = false;
-      if (restoreFocus) retry.focus();
+      const message = needsSession ? "Your session expired. Reconnect to load the catalogue." :
+        navigator.onLine === false ? "You’re offline. Reconnect to the internet and try again." :
+        "The catalogue couldn’t load. Try again in a moment.";
+      id("catalogue-error-message").textContent = message;
+      id("client-overview-count").textContent = message;
+      reconnect.hidden = !needsSession;
+      retry.hidden = needsSession;
+      overviewRetry.hidden = false;
+      overviewRetry.textContent = needsSession ? "Reconnect session" : "Retry";
+      if (restoreFocus) (catalogueContent.hidden ? overviewRetry : needsSession ? reconnect : retry).focus();
     } finally {
+      clearTimeout(timer);
       loading = false;
       id("catalogue-loading").hidden = true;
       id("product-results").setAttribute("aria-busy", "false");
@@ -910,6 +931,12 @@
   }
 
   retry.addEventListener("click", () => loadCatalogue(true));
+  overviewRetry.addEventListener("click", () => {
+    if (!reconnect.hidden) location.reload();
+    else loadCatalogue(true);
+  });
+  reconnect.addEventListener("click", () => location.reload());
+  onRangeHash();
   loadCatalogue();
 
   const signOut = document.querySelector('.profile-actions form[action="/sign-out"]');
