@@ -19,6 +19,7 @@
 </head>
 <body>
   <!-- build:header about -->
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-header data-theme="light">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
@@ -41,7 +42,7 @@
   </header>
   <!-- /build:header -->
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section class="page-hero wrap about-hero">
       <div class="about-hero-grid">
         <div>
@@ -50,25 +51,15 @@
           <p class="lead" data-reveal="fade" style="--i: 3">Every bread is shaped by time, care, and skilled hands. No shortcuts, no compromises. At Noble Bakery, we honor the craft of baking with patience, integrity, and honest flavor, grounded in tradition while embracing the future.</p>
           <!-- Live site: WhatsApp link has no 971 country code. Kept as live; see README. -->
           <div class="actions" data-reveal="fade" style="--i: 5">
-            <a class="btn btn--solid" href="https://wa.me/529231755"><span>TALK TO MATTHEW?</span></a>
-            <a class="whatsapp" href="https://wa.me/529231755"><img src="/assets/img/icon-whatsapp.webp" alt="WhatsApp" width="26" height="26"></a>
+            <a class="btn btn--solid" href="/contact">Contact the bakery</a>
+            <a class="link-arrow" href="https://wa.me/529231755">Talk to Matthew?</a>
           </div>
         </div>
         <div data-reveal="mask">
-          <video src="/assets/video/about.mp4" aria-label="Video from the Noble bakery" autoplay muted loop playsinline width="720" height="1280"></video>
+          <video src="/assets/video/about.mp4" aria-label="Video from the Noble bakery" controls preload="none" playsinline poster="/assets/img/bakery/img-001-sm.webp" width="720" height="1280"></video>
         </div>
       </div>
     </section>
-
-    <!-- build:marquee -->
-    <div class="marquee" data-marquee>
-      <p class="visually-hidden">Better Bread Everyday, Fermented 24 Hours, No Additives, No Preservatives, No Added Sugar, Proper Sourdough, Top Quality!, The Noble Way!</p>
-      <div class="marquee-track" aria-hidden="true">
-        <div class="marquee-run"><span>BETTER BREAD EVERYDAY</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>FERMENTED 24 HOURS</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>NO ADDITIVES, NO PRESERVATIVES</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>NO ADDED SUGAR</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>PROPER SOURDOUGH</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>TOP QUALITY!</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>THE NOBLE WAY!</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"></div>
-        <div class="marquee-run"><span>BETTER BREAD EVERYDAY</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>FERMENTED 24 HOURS</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>NO ADDITIVES, NO PRESERVATIVES</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>NO ADDED SUGAR</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>PROPER SOURDOUGH</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>TOP QUALITY!</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"><span>THE NOBLE WAY!</span><img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40"></div>
-      </div>
-    </div>
-    <!-- /build:marquee -->
 
     <section class="section">
       <div class="wide-media" data-reveal="mask">
@@ -76,7 +67,7 @@
       </div>
     </section>
 
-    <section class="panel panel--navy pattern on-dark section" aria-labelledby="why-title">
+    <section class="panel panel--navy on-dark section" aria-labelledby="why-title">
       <div class="wrap">
         <p class="eyebrow" data-reveal="fade">SOURDOUGH</p>
         <h2 class="title" id="why-title" data-split style="margin-top: 20px">Why Noble <span class="accent">Sourdough?</span></h2>
@@ -106,7 +97,7 @@
     <section class="wrap split" aria-label="A homegrown bakery">
       <div>
         <p class="eyebrow" data-reveal="fade">A HOMEGROWN BAKERY</p>
-        <h2 class="statement" data-scrub style="margin-top: 26px">Every sourdough  loaf is hand-shaped, mixed by hand, packed with intention.</h2>
+        <h2 class="statement" data-scrub style="margin-top: 26px">Every sourdough  loaf is <span class="keep-together">hand-shaped,</span> mixed by hand, packed with intention.</h2>
       </div>
       <div data-reveal="mask" style="border-radius: var(--radius); overflow: hidden">
         <img class="media-round" src="/assets/img/about-hand-shaped.webp" alt="Baker loading trays of hand-shaped dough onto a proofing rack" width="900" height="1125" loading="lazy">

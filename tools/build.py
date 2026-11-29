@@ -10,7 +10,6 @@ What it writes:
                   current, "<!-- build:header home dark -->" starts
                   with light text over a blue hero
       footer      contact, social links, menu, legal line
-      marquee     the slow "Better Bread Everyday" band
       categories  catalogue category cards (home page)
       catalogue   the whole B2B catalogue (public/catalogue/), from content/catalogue.json
       range       the Sourdough range (public/sourdough/ and the home page teaser)
@@ -72,6 +71,7 @@ def header(current="", theme="light"):
         else:
             items.append(f'        <li{style}><a class="nav-link" href="{href}"{here}>{label}</a></li>')
     return f"""\
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-header data-theme="{theme}">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
@@ -127,26 +127,6 @@ def footer():
   </footer>"""
 
 
-# The badges from the live About page, as one slow band.
-MARQUEE_WORDS = ["BETTER BREAD EVERYDAY", "FERMENTED 24 HOURS", "NO ADDITIVES, NO PRESERVATIVES",
-                 "NO ADDED SUGAR", "PROPER SOURDOUGH", "TOP QUALITY!", "THE NOBLE WAY!"]
-
-
-def marquee(theme=""):
-    sep = '<img src="/assets/img/brand/mark-blue.webp" alt="" width="40" height="40">'
-    if theme == "dark":
-        sep = sep.replace("mark-blue", "mark-cream")
-    run = "".join(f"<span>{w}</span>{sep}" for w in MARQUEE_WORDS)
-    return f"""\
-  <div class="marquee{' marquee--dark' if theme == 'dark' else ''}" data-marquee>
-    <p class="visually-hidden">{', '.join(w.title() for w in MARQUEE_WORDS)}</p>
-    <div class="marquee-track" aria-hidden="true">
-      <div class="marquee-run">{run}</div>
-      <div class="marquee-run">{run}</div>
-    </div>
-  </div>"""
-
-
 ALLERGEN_ICONS = {"Gluten": "allergen-gluten", "Sesame": "allergen-sesame"}
 
 
@@ -167,6 +147,10 @@ ARROW_UPRIGHT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5
 def load_catalogue():
     data = json.loads(CATALOGUE.read_text(encoding="utf-8"))
     for group in data["groups"]:
+        group["categories"] = [
+            category for category in group["categories"]
+            if category.get("show_on_public_site", True)
+        ]
         for cat in group["categories"]:
             for p in cat["products"]:
                 p["id"] = product_id(cat["id"], p["name"])
@@ -199,10 +183,8 @@ def product_photos(p):
 def catalogue_block(data):
     cats = categories(data)
     total = sum(len(c["products"]) for c in cats)
-    chips = ['<button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All '
-             f'<span>{total}</span></button>']
-    chips += [f'<button class="chip" type="button" data-filter="{c["id"]}" aria-pressed="false">{e(c["label"])} '
-              f'<span>{len(c["products"])}</span></button>' for c in cats]
+    options = [f'<option value="all">All categories ({total})</option>']
+    options += [f'<option value="{c["id"]}">{e(c["label"])} ({len(c["products"])})</option>' for c in cats]
     sections = []
     for group in data["groups"]:
         cat_html = []
@@ -245,17 +227,21 @@ def catalogue_block(data):
 {chr(10).join(cat_html)}
         </div>""")
     return f"""\
-    <div class="cat-toolbar" data-catalogue-toolbar>
+    <div class="cat-toolbar" id="catalogue-tools" data-catalogue-toolbar hidden>
       <div class="wrap cat-toolbar-inner">
         <label class="search">
           <span class="visually-hidden">Search the catalogue</span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="1.5"/></svg>
-          <input type="search" placeholder="Search {total} products" data-catalogue-search autocomplete="off">
+          <input type="search" placeholder="Search" data-catalogue-search autocomplete="off">
         </label>
-        <div class="chips" role="group" aria-label="Categories">
-          {"".join(chips)}
+        <label class="cat-category-select">
+          <span>Category</span>
+          <select data-catalogue-category>{"".join(options)}</select>
+        </label>
+        <div class="cat-feedback">
+          <p class="cat-count" role="status" data-catalogue-count></p>
+          <button type="button" class="text-button" data-catalogue-reset disabled>Clear filters</button>
         </div>
-        <p class="cat-count" aria-live="polite" data-catalogue-count></p>
       </div>
     </div>
     <div class="wrap cat-body" data-catalogue>
@@ -290,7 +276,7 @@ def catalogue_block(data):
       </div>
       <div class="product-view-nav" aria-label="Browse products">
         <button type="button" class="view-control" data-view-prev aria-label="Previous product"><span aria-hidden="true">←</span> Previous</button>
-        <span data-view-count></span>
+        <span aria-live="polite" data-view-count></span>
         <button type="button" class="view-control" data-view-next aria-label="Next product">Next <span aria-hidden="true">→</span></button>
       </div>
     </dialog>"""
@@ -344,7 +330,7 @@ def range_block(products, variant="full"):
             <h2 class="range-name" data-split>{e(p['card_name'].title())}</h2>
             <p class="range-desc" data-reveal="fade">[ {e(p['description'])} ]</p>
             <ul class="tags" aria-label="Allergens">{allergen_tags(p['allergens'])}</ul>
-            <a class="btn btn--line" href="/{p['id']}"><span>VIEW PRODUCT</span>{ARROW_RIGHT}</a>
+            <a class="btn btn--line" href="/{p['id']}"><span>VIEW PRODUCT</span><span class="visually-hidden"> · {e(p['card_name'].title())}</span>{ARROW_RIGHT}</a>
           </div>
         </article>""")
     if variant == "teaser":
@@ -356,8 +342,9 @@ def range_block(products, variant="full"):
       <p class="eyebrow" data-reveal="fade">{e(data['products'][0]['specs'][0])}</p>
       <h1 class="display" data-split>{e(" ".join(words[:-1]))}<br><span class="accent">{e(words[-1])}</span></h1>
       <p class="lead" data-reveal="fade">{e(r['intro'])}</p>
+      <div class="actions"><a class="btn btn--solid" href="#sourdough-loaves">Explore the loaves</a></div>
     </header>
-    <div class="wrap range-list">
+    <div class="wrap range-list" id="sourdough-loaves" tabindex="-1">
 {chr(10).join(items)}
     </div>"""
 
@@ -405,8 +392,6 @@ def fill_blocks(text, products, catalogue, page):
             body = header(*args)
         elif name == "footer":
             body = footer()
-        elif name == "marquee":
-            body = marquee(*args)
         elif name == "categories":
             body = categories_block(catalogue)
         elif name == "catalogue":
@@ -516,6 +501,7 @@ REMOVED_LIVE_COPY = {
 def visible_text(page_html):
     body = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", " ", page_html, flags=re.S)
     body = re.sub(r"<br\s*/?>", "\n", body)
+    body = re.sub(r"<wbr\s*/?>", "", body)
     body = re.sub(r"<[^>]+>", "\n", body)
     return html.unescape(body)
 

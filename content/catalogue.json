@@ -110,7 +110,7 @@
     },
     {
       "name": "Viennoiseries",
-      "tagline": "Croissants | New York rolls | Cinnamon rolls",
+      "tagline": "Croissants | Cinnamon rolls",
       "categories": [
         {
           "id": "croissants", "name": "Croissants", "label": "Croissants",
@@ -125,7 +125,7 @@
           ]
         },
         {
-          "id": "new-york-roll", "name": "New York Roll", "label": "New York rolls",
+          "id": "new-york-roll", "show_on_public_site": false, "name": "New York Roll", "label": "New York rolls",
           "description": "Our New York rolls are made with delicate, buttery layers, shaped into signature rounds, and baked until golden and crisp.",
           "products": [
             {"name": "Pistachio", "code": "VN22000019", "weight": "125g", "size": "10cm", "allergens": ["Gluten", "Egg", "Dairy", "Nuts"], "photo": "New York Rolls/Pistachio New York Roll.jpg"},
@@ -147,7 +147,7 @@
     },
     {
       "name": "Pastries",
-      "tagline": "Tea cakes | Cookies | Mini muffins",
+      "tagline": "Tea cakes | Cookies",
       "categories": [
         {
           "id": "tea-cake", "name": "Tea Cake", "label": "Tea cakes",
@@ -172,7 +172,7 @@
           ]
         },
         {
-          "id": "mini-muffin", "name": "Mini Muffin", "label": "Mini muffins",
+          "id": "mini-muffin", "show_on_public_site": false, "name": "Mini Muffin", "label": "Mini muffins",
           "description": "Freshly baked muffins with a soft texture, rich flavor, and just the right touch of sweetness.",
           "products": [
             {"name": "Mini Vanilla 12pcs.", "code": "PS33000015", "weight": "210g", "size": "4cm", "allergens": ["Gluten", "Egg", "Dairy"], "photo": "Muffins/Vanilla Muffin 12pcs.jpg"},

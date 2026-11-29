@@ -20,6 +20,7 @@
 </head>
 <body>
   <!-- build:header catalogue dark -->
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-header data-theme="dark">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
@@ -42,19 +43,19 @@
   </header>
   <!-- /build:header -->
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <header class="cat-hero on-dark">
       <div class="wrap">
       <p class="eyebrow" data-reveal="fade">NOBLE BAKERY PRODUCT CATALOGUE</p>
       <div class="cat-hero-grid">
         <div>
           <h1 class="display" data-split style="margin-top: 22px">B2B <span class="accent">Catalogue</span></h1>
-          <p class="lead" data-reveal="fade" style="margin-top: 22px">Explore our latest offerings...</p>
+          <p class="lead" data-reveal="fade" style="margin-top: 14px">Explore our latest offerings...</p>
         </div>
         <!-- build:catstats -->
         <div class="cat-stats" data-reveal="fade" style="--i: 2">
-          <div><strong>71</strong><span>Products</span></div>
-          <div><strong>12</strong><span>Categories</span></div>
+          <div><strong>64</strong><span>Products</span></div>
+          <div><strong>10</strong><span>Categories</span></div>
         </div>
         <!-- /build:catstats -->
       </div>
@@ -62,17 +63,21 @@
     </header>
 
     <!-- build:catalogue -->
-      <div class="cat-toolbar" data-catalogue-toolbar>
+      <div class="cat-toolbar" id="catalogue-tools" data-catalogue-toolbar hidden>
         <div class="wrap cat-toolbar-inner">
           <label class="search">
             <span class="visually-hidden">Search the catalogue</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="1.5"/></svg>
-            <input type="search" placeholder="Search 71 products" data-catalogue-search autocomplete="off">
+            <input type="search" placeholder="Search" data-catalogue-search autocomplete="off">
           </label>
-          <div class="chips" role="group" aria-label="Categories">
-            <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All <span>71</span></button><button class="chip" type="button" data-filter="sourdough-loaf" aria-pressed="false">Loaves <span>17</span></button><button class="chip" type="button" data-filter="sourdough-baguette" aria-pressed="false">Baguettes <span>4</span></button><button class="chip" type="button" data-filter="sourdough-ciabatta" aria-pressed="false">Ciabattas <span>3</span></button><button class="chip" type="button" data-filter="sliced-sourdough" aria-pressed="false">Sliced breads <span>5</span></button><button class="chip" type="button" data-filter="asian-breads" aria-pressed="false">Asian breads <span>12</span></button><button class="chip" type="button" data-filter="buns" aria-pressed="false">Buns <span>4</span></button><button class="chip" type="button" data-filter="croissants" aria-pressed="false">Croissants <span>6</span></button><button class="chip" type="button" data-filter="new-york-roll" aria-pressed="false">New York rolls <span>4</span></button><button class="chip" type="button" data-filter="cinnamon-roll" aria-pressed="false">Cinnamon rolls <span>3</span></button><button class="chip" type="button" data-filter="tea-cake" aria-pressed="false">Tea cakes <span>5</span></button><button class="chip" type="button" data-filter="cookie" aria-pressed="false">Cookies <span>5</span></button><button class="chip" type="button" data-filter="mini-muffin" aria-pressed="false">Mini muffins <span>3</span></button>
+          <label class="cat-category-select">
+            <span>Category</span>
+            <select data-catalogue-category><option value="all">All categories (64)</option><option value="sourdough-loaf">Loaves (17)</option><option value="sourdough-baguette">Baguettes (4)</option><option value="sourdough-ciabatta">Ciabattas (3)</option><option value="sliced-sourdough">Sliced breads (5)</option><option value="asian-breads">Asian breads (12)</option><option value="buns">Buns (4)</option><option value="croissants">Croissants (6)</option><option value="cinnamon-roll">Cinnamon rolls (3)</option><option value="tea-cake">Tea cakes (5)</option><option value="cookie">Cookies (5)</option></select>
+          </label>
+          <div class="cat-feedback">
+            <p class="cat-count" role="status" data-catalogue-count></p>
+            <button type="button" class="text-button" data-catalogue-reset disabled>Clear filters</button>
           </div>
-          <p class="cat-count" aria-live="polite" data-catalogue-count></p>
         </div>
       </div>
       <div class="wrap cat-body" data-catalogue>
@@ -774,7 +779,7 @@
           </div>
           <div class="cat-group" data-group>
             <header class="cat-group-head">
-              <p class="eyebrow">Croissants | New York rolls | Cinnamon rolls</p>
+              <p class="eyebrow">Croissants | Cinnamon rolls</p>
               <h2 class="title" data-split>Viennoiseries</h2>
             </header>
             <section class="cat-category" id="croissants" data-category="croissants" aria-labelledby="croissants-title">
@@ -869,70 +874,6 @@
                 </article>
               </div>
             </section>
-            <section class="cat-category" id="new-york-roll" data-category="new-york-roll" aria-labelledby="new-york-roll-title">
-              <header class="cat-category-head">
-                <h3 id="new-york-roll-title" data-reveal="rise">New York Roll</h3>
-                <p data-reveal="fade">Our New York rolls are made with delicate, buttery layers, shaped into signature rounds, and baked until golden and crisp.</p>
-              </header>
-              <div class="product-grid">
-                <article class="product" id="new-york-roll--pistachio" data-search="pistachio new york roll new york rolls vn22000019 gluten egg dairy nuts " style="--i: 0" data-reveal="card"
-                  data-description="Our New York rolls are made with delicate, buttery layers, shaped into signature rounds, and baked until golden and crisp." data-photos="[&quot;/assets/img/catalogue/new-york-roll--pistachio.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/new-york-roll--pistachio-sm.webp" srcset="/assets/img/catalogue/new-york-roll--pistachio-sm.webp 480w, /assets/img/catalogue/new-york-roll--pistachio.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Pistachio" width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Pistachio</h4><span class="product-weight">125g</span></div>
-                    <p class="product-meta"><span>VN22000019</span><span>10cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy, Nuts</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Pistachio, New York Roll</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-                <article class="product" id="new-york-roll--chocolate" data-search="chocolate new york roll new york rolls vn22000026 gluten egg dairy soy " style="--i: 1" data-reveal="card"
-                  data-description="Our New York rolls are made with delicate, buttery layers, shaped into signature rounds, and baked until golden and crisp." data-photos="[&quot;/assets/img/catalogue/new-york-roll--chocolate.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/new-york-roll--chocolate-sm.webp" srcset="/assets/img/catalogue/new-york-roll--chocolate-sm.webp 480w, /assets/img/catalogue/new-york-roll--chocolate.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Chocolate" width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Chocolate</h4><span class="product-weight">125g</span></div>
-                    <p class="product-meta"><span>VN22000026</span><span>10cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy, Soy</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Chocolate, New York Roll</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-                <article class="product" id="new-york-roll--vanilla" data-search="vanilla new york roll new york rolls vn22000033 gluten egg dairy " style="--i: 2" data-reveal="card"
-                  data-description="Our New York rolls are made with delicate, buttery layers, shaped into signature rounds, and baked until golden and crisp." data-photos="[&quot;/assets/img/catalogue/new-york-roll--vanilla.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/new-york-roll--vanilla-sm.webp" srcset="/assets/img/catalogue/new-york-roll--vanilla-sm.webp 480w, /assets/img/catalogue/new-york-roll--vanilla.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Vanilla" width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Vanilla</h4><span class="product-weight">125g</span></div>
-                    <p class="product-meta"><span>VN22000033</span><span>10cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Vanilla, New York Roll</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-                <article class="product" id="new-york-roll--strawberry" data-search="strawberry new york roll new york rolls vn22000040 gluten egg dairy " style="--i: 3" data-reveal="card"
-                  data-description="Our New York rolls are made with delicate, buttery layers, shaped into signature rounds, and baked until golden and crisp." data-photos="[&quot;/assets/img/catalogue/new-york-roll--strawberry.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/new-york-roll--strawberry-sm.webp" srcset="/assets/img/catalogue/new-york-roll--strawberry-sm.webp 480w, /assets/img/catalogue/new-york-roll--strawberry.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Strawberry" width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Strawberry</h4><span class="product-weight">125g</span></div>
-                    <p class="product-meta"><span>VN22000040</span><span>10cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Strawberry, New York Roll</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-              </div>
-            </section>
             <section class="cat-category" id="cinnamon-roll" data-category="cinnamon-roll" aria-labelledby="cinnamon-roll-title">
               <header class="cat-category-head">
                 <h3 id="cinnamon-roll-title" data-reveal="rise">Cinnamon Roll</h3>
@@ -986,7 +927,7 @@
           </div>
           <div class="cat-group" data-group>
             <header class="cat-group-head">
-              <p class="eyebrow">Tea cakes | Cookies | Mini muffins</p>
+              <p class="eyebrow">Tea cakes | Cookies</p>
               <h2 class="title" data-split>Pastries</h2>
             </header>
             <section class="cat-category" id="tea-cake" data-category="tea-cake" aria-labelledby="tea-cake-title">
@@ -1145,56 +1086,6 @@
                 </article>
               </div>
             </section>
-            <section class="cat-category" id="mini-muffin" data-category="mini-muffin" aria-labelledby="mini-muffin-title">
-              <header class="cat-category-head">
-                <h3 id="mini-muffin-title" data-reveal="rise">Mini Muffin</h3>
-                <p data-reveal="fade">Freshly baked muffins with a soft texture, rich flavor, and just the right touch of sweetness.</p>
-              </header>
-              <div class="product-grid">
-                <article class="product" id="mini-muffin--mini-vanilla-12pcs" data-search="mini vanilla 12pcs. mini muffin mini muffins ps33000015 gluten egg dairy " style="--i: 0" data-reveal="card"
-                  data-description="Freshly baked muffins with a soft texture, rich flavor, and just the right touch of sweetness." data-photos="[&quot;/assets/img/catalogue/mini-muffin--mini-vanilla-12pcs.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/mini-muffin--mini-vanilla-12pcs-sm.webp" srcset="/assets/img/catalogue/mini-muffin--mini-vanilla-12pcs-sm.webp 480w, /assets/img/catalogue/mini-muffin--mini-vanilla-12pcs.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Mini Vanilla 12pcs." width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Mini Vanilla 12pcs.</h4><span class="product-weight">210g</span></div>
-                    <p class="product-meta"><span>PS33000015</span><span>4cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Mini Vanilla 12pcs., Mini Muffin</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-                <article class="product" id="mini-muffin--mini-chocolate-12pcs" data-search="mini chocolate 12pcs. mini muffin mini muffins ps33000022 gluten egg dairy soy " style="--i: 1" data-reveal="card"
-                  data-description="Freshly baked muffins with a soft texture, rich flavor, and just the right touch of sweetness." data-photos="[&quot;/assets/img/catalogue/mini-muffin--mini-chocolate-12pcs.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/mini-muffin--mini-chocolate-12pcs-sm.webp" srcset="/assets/img/catalogue/mini-muffin--mini-chocolate-12pcs-sm.webp 480w, /assets/img/catalogue/mini-muffin--mini-chocolate-12pcs.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Mini Chocolate 12pcs." width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Mini Chocolate 12pcs.</h4><span class="product-weight">210g</span></div>
-                    <p class="product-meta"><span>PS33000022</span><span>4cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy, Soy</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Mini Chocolate 12pcs., Mini Muffin</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-                <article class="product" id="mini-muffin--mini-blueberry-12pcs" data-search="mini blueberry 12pcs. mini muffin mini muffins ps33000039 gluten egg dairy " style="--i: 2" data-reveal="card"
-                  data-description="Freshly baked muffins with a soft texture, rich flavor, and just the right touch of sweetness." data-photos="[&quot;/assets/img/catalogue/mini-muffin--mini-blueberry-12pcs.webp&quot;]">
-                  <div class="product-media"><img src="/assets/img/catalogue/mini-muffin--mini-blueberry-12pcs-sm.webp" srcset="/assets/img/catalogue/mini-muffin--mini-blueberry-12pcs-sm.webp 480w, /assets/img/catalogue/mini-muffin--mini-blueberry-12pcs.webp 900w" sizes="(max-width: 700px) 46vw, (max-width: 1200px) 30vw, 300px" alt="Mini Blueberry 12pcs." width="900" height="900" loading="lazy" decoding="async"></div>
-                  <div class="product-body">
-                    <p class="product-tag">Fully baked</p>
-                    <div class="product-head"><h4>Mini Blueberry 12pcs.</h4><span class="product-weight">210g</span></div>
-                    <p class="product-meta"><span>PS33000039</span><span>4cm</span></p>
-                    <p class="product-allergens">Gluten, Egg, Dairy</p>
-                  </div>
-                  <button class="product-open" type="button" aria-haspopup="dialog" hidden>
-                    <span class="visually-hidden">View Mini Blueberry 12pcs., Mini Muffin</span>
-                    <span class="product-open-icon" aria-hidden="true">↗</span>
-                  </button>
-                </article>
-              </div>
-            </section>
           </div>
         <p class="cat-empty" data-catalogue-empty hidden>No products match your search.</p>
       </div>
@@ -1226,7 +1117,7 @@
         </div>
         <div class="product-view-nav" aria-label="Browse products">
           <button type="button" class="view-control" data-view-prev aria-label="Previous product"><span aria-hidden="true">←</span> Previous</button>
-          <span data-view-count></span>
+          <span aria-live="polite" data-view-count></span>
           <button type="button" class="view-control" data-view-next aria-label="Next product">Next <span aria-hidden="true">→</span></button>
         </div>
       </dialog>
@@ -1234,7 +1125,7 @@
 
     <section class="section wrap cat-cta">
       <p class="eyebrow" data-reveal="fade">For all enquiries, reach out to</p><br>
-      <a class="email" href="mailto:orders@noblesourdough.com" data-reveal="rise">orders@noblesourdough.com</a>
+      <a class="email" href="mailto:orders@noblesourdough.com" data-reveal="rise">orders@<wbr>noblesourdough.com</a>
     </section>
   </main>
 
