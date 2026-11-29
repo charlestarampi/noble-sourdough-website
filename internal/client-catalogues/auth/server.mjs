@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
 import { authCss, authFormScript, authPage } from "./pages.mjs";
+import { servePackaging } from "./packaging.mjs";
 
 const accessCookie = "__Host-noble-access";
 const refreshCookie = "__Host-noble-refresh";
@@ -33,7 +34,7 @@ const types = {
   ttf: "font/ttf"
 };
 const guestPages = new Set(dashboardManaged ? ["/sign-in"] : ["/sign-in", "/forgot-password", "/set-password"]);
-const catalogueFilePath = /^\/(?:site\.js|catalogues\.json|assets\/[A-Za-z0-9_.-]+\.(?:webp|otf|ttf))$/;
+const catalogueFilePath = /^\/(?:site\.js|packaging\.(?:css|js)|catalogues\.json|assets\/[A-Za-z0-9_.-]+\.(?:webp|otf|ttf))$/;
 const productActions = `
   <div class="profile-actions">
     <a href="/download.csv">Download products</a>
@@ -136,23 +137,31 @@ function refreshSession(refresh) {
   });
 }
 
-async function authenticate(request, response, renew) {
+async function authenticate(request, response, renew, resolveRole = profileRole) {
   const access = readCookie(request, accessCookie);
   if (access) {
     const result = await authRequest("/user", { access });
-    if (result.status === 200) return profileRole(result.data);
+    if (result.status === 200) return resolveRole(result.data);
     if (result.status >= 500) return;
   }
   const refresh = readCookie(request, refreshCookie);
   if (renew && refresh) {
     const result = await refreshSession(refresh);
-    const role = profileRole(result.data?.user);
+    const role = resolveRole(result.data?.user);
     if (result.status === 200 && role) {
       saveSession(response, result.data);
       return role;
     }
     if (result.status < 500) clearSession(response);
   }
+}
+
+function packagingRole(user) {
+  const role = profileRole(user);
+  if (role && loginMode !== "shared" && user.email?.toLowerCase() !== sharedEmail && user.app_metadata?.[roleKey] === "admin") {
+    return "admin";
+  }
+  return role ? "viewer" : undefined;
 }
 
 async function formValues(request) {
@@ -311,6 +320,15 @@ export default async function handle(request, response) {
     const url = new URL(request.url, appOrigin);
     const path = url.pathname;
     const method = request.method;
+    if (path === "/guest/api/packaging") {
+      return await servePackaging(request, response, url, { guest: true, canManage: false, contentRoot });
+    }
+    if (path === "/api/packaging") {
+      const role = await authenticate(request, response, false, packagingRole);
+      if (!role) return send(response, 401, "Sign-in required");
+      const verifiedForm = trustedOrigins.has(request.headers.origin) && verifyForm(request, request.headers["x-noble-form-token"]);
+      return await servePackaging(request, response, url, { guest: false, canManage: role === "admin", verifiedForm, contentRoot });
+    }
     if (path === "/guest" || path.startsWith("/guest/")) {
       return await serveGuestCatalogue(response, path, method);
     }

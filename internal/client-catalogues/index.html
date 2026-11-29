@@ -7,6 +7,8 @@
   <title>Noble Sourdough Product Profile</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="packaging.css">
+  <script src="packaging.js" defer></script>
   <script src="site.js" defer></script>
 </head>
 <body>
@@ -41,10 +43,43 @@
         </div>
         <span>Local preview</span>
       </header>
+      <nav class="profile-sections" aria-label="Product Profile sections">
+        <button type="button" id="profile-products" aria-controls="catalogue-content" disabled>Product Profile</button>
+        <a href="#overview" id="profile-clients">Clients &amp; Packaging Guide</a>
+        <a href="#suppliers" id="profile-suppliers">Suppliers</a>
+      </nav>
       <section id="client-overview" class="content client-overview" aria-labelledby="client-overview-title" hidden>
+        <nav class="directory-sections" aria-label="Clients and packaging">
+          <a href="#overview" aria-current="page">Clients</a><a href="#packaging">Packaging Guide</a>
+        </nav>
         <h1 id="client-overview-title" tabindex="-1">All clients</h1>
         <p id="client-overview-count"></p>
         <ul id="client-directory" class="client-directory"></ul>
+      </section>
+      <section id="packaging-guide" class="content packaging-guide" aria-labelledby="packaging-guide-title" hidden>
+        <nav class="directory-sections" aria-label="Clients and packaging">
+          <a href="#overview">Clients</a><a href="#packaging" aria-current="page">Packaging Guide</a>
+        </nav>
+        <div class="packaging-heading">
+          <h1 id="packaging-guide-title" tabindex="-1">Packaging Guide</h1>
+          <button type="button" class="button packaging-primary" id="packaging-add" hidden>Add packaging</button>
+        </div>
+        <div class="packaging-filters">
+          <label>Search packaging<input id="packaging-search" type="search" placeholder="Name, SKU or raw material"></label>
+          <label>Brand<select id="packaging-brand"><option value="">All brands</option></select></label>
+          <label>Type<select id="packaging-kind"><option value="">All types</option></select></label>
+          <label>Review status<select id="packaging-review"><option value="">All records</option><option value="review">Needs review</option></select></label>
+        </div>
+        <p id="packaging-status" class="packaging-status" role="status"></p>
+        <button type="button" class="button" id="packaging-retry" hidden>Retry</button>
+        <div id="packaging-list" class="packaging-grid"></div>
+      </section>
+      <section id="packaging-suppliers" class="content packaging-guide" aria-labelledby="packaging-suppliers-title" hidden>
+        <h1 id="packaging-suppliers-title" tabindex="-1">Suppliers</h1>
+        <p id="packaging-suppliers-status" class="packaging-status" role="status"></p>
+        <ul id="packaging-suppliers-list" class="packaging-grid packaging-supplier-list"></ul>
+        <button id="packaging-suppliers-retry" class="button" type="button" hidden>Retry</button>
+        <a class="packaging-guide-link" href="#packaging">Open the Packaging Guide</a>
       </section>
       <div id="catalogue-content" class="content">
         <p class="mobile-catalogue-title">Client catalogues</p>
@@ -182,6 +217,7 @@
             <div class="detail-customer-sku"><dt>Customer SKU</dt><dd><span id="client-sku"></span><button id="copy-customer-sku" type="button" aria-label="Copy Customer SKU" hidden>Copy</button></dd></div>
           </dl>
           <p id="sku-note" class="sku-note" hidden></p>
+          <button class="button detail-packaging-button" id="view-packaging" type="button" aria-haspopup="dialog">View Packaging</button>
         </div>
       </div>
     </div>
@@ -191,6 +227,67 @@
       <button id="next-item" type="button" aria-label="Next item">Next &nbsp;→</button>
     </nav>
     <p id="item-feedback" class="item-feedback" role="status" aria-atomic="true"></p>
+  </dialog>
+  <dialog id="product-packaging" class="packaging-dialog" aria-labelledby="product-packaging-title">
+    <header class="packaging-heading">
+      <h2 id="product-packaging-title">Product packaging</h2>
+      <form method="dialog"><button type="submit" class="button round-button" aria-label="Close product packaging">×</button></form>
+    </header>
+    <p id="packaging-product-context" class="packaging-context"></p>
+    <p id="packaging-product-status" class="packaging-status" role="status"></p>
+    <button type="button" class="button" id="packaging-product-retry" hidden>Retry</button>
+    <div id="product-packaging-list" class="packaging-grid"></div>
+    <button type="button" class="button packaging-primary" id="packaging-manage" hidden>Manage assignments</button>
+    <form id="packaging-assignment-form" hidden>
+      <label class="packaging-field">Find packaging<input id="assignment-search" type="search" placeholder="Search by brand, name or SKU"></label>
+      <fieldset class="packaging-options">
+        <legend>Packaging for this client and product</legend>
+        <p id="assignment-count" role="status"></p>
+        <div id="assignment-options"></div>
+      </fieldset>
+      <label class="packaging-check"><input type="checkbox" id="assignment-verified" required> I verified these choices for this product and client catalogue.</label>
+      <div class="packaging-actions">
+        <button type="button" class="button" id="assignment-cancel">Cancel</button>
+        <button type="submit" class="button packaging-primary">Save assignments</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="packaging-editor" class="packaging-dialog" aria-labelledby="packaging-editor-title">
+    <header class="packaging-heading">
+      <h2 id="packaging-editor-title">Packaging item</h2>
+      <form method="dialog"><button type="submit" class="button round-button" aria-label="Close packaging editor">×</button></form>
+    </header>
+    <form id="packaging-item-form">
+      <div class="packaging-form-grid">
+        <label class="packaging-field">Packaging name (required)<input name="name" maxlength="240" required></label>
+        <label class="packaging-field">Internal raw material name<input name="raw_name" maxlength="300"></label>
+        <label class="packaging-field">Brand (required)<input name="brand" maxlength="100" list="packaging-brand-options" required></label>
+        <datalist id="packaging-brand-options"></datalist>
+        <label class="packaging-field">Type (required)<select name="kind" required><option value="">Select a type</option></select></label>
+        <label class="packaging-field">Packaging SKU<input name="sku" maxlength="80"></label>
+        <label class="packaging-field">Dimensions<input name="dimensions" maxlength="100" placeholder="Include units when known"></label>
+        <label class="packaging-field">Used by<input name="used_by" maxlength="100"></label>
+        <label class="packaging-field">Status<select name="status"><option value="">Not provided</option><option>Ongoing</option><option>Discontinued</option></select></label>
+        <label class="packaging-field">Supplier<input name="supplier" maxlength="160"></label>
+      </div>
+      <label class="packaging-check"><input type="checkbox" name="dimensions_unverified"> Dimensions need verification</label>
+      <label class="packaging-field">Image (PNG, JPEG or WebP, up to 256 KB)<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+      <label class="packaging-check" id="packaging-remove-image" hidden><input type="checkbox" name="remove_image"> Remove current image</label>
+      <p id="packaging-editor-status" class="packaging-status" role="status"></p>
+      <div class="packaging-actions">
+        <button type="button" class="button" id="packaging-edit-cancel">Cancel</button>
+        <button type="submit" class="button packaging-primary">Save packaging</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="packaging-delete" class="packaging-dialog packaging-confirm" aria-labelledby="packaging-delete-title">
+    <h2 id="packaging-delete-title">Delete packaging?</h2>
+    <p id="packaging-delete-copy"></p>
+    <p id="packaging-delete-status" class="packaging-status" role="status"></p>
+    <form id="packaging-delete-form" class="packaging-actions">
+      <button type="button" class="button" id="packaging-delete-cancel" autofocus>Cancel</button>
+      <button type="submit" class="button packaging-danger">Delete packaging</button>
+    </form>
   </dialog>
 </body>
 </html>

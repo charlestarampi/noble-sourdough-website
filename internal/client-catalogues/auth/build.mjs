@@ -8,7 +8,7 @@ if (!source || !release || release === source || release.startsWith(source + "/"
   throw new Error("Usage: node build.mjs <existing catalogue export> <new staging directory>");
 }
 
-const pages = ["index.html", "catalogues.json", "site.css", "site.js"];
+const pages = ["index.html", "catalogues.json", "site.css", "site.js", "packaging.css", "packaging.js"];
 for (const page of pages) {
   if (!(await stat(join(source, page))).isFile()) throw new Error(`Missing catalogue file: ${page}`);
 }
@@ -33,7 +33,7 @@ await mkdir(privateFiles, { recursive: true });
 for (const page of pages) await copyFile(join(source, page), join(privateFiles, page));
 await copyFile(join(here, "../../../public/assets/img/favicon.png"), join(privateFiles, "favicon.png"));
 await cp(join(source, "assets"), join(privateFiles, "assets"), { recursive: true });
-for (const file of ["server.mjs", "pages.mjs"]) await copyFile(join(here, file), join(handler, file));
+for (const file of ["server.mjs", "pages.mjs", "packaging.mjs"]) await copyFile(join(here, file), join(handler, file));
 
 await writeFile(join(handler, ".vc-config.json"), JSON.stringify({
   runtime: "nodejs22.x",

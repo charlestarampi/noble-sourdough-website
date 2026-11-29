@@ -30,6 +30,13 @@
   const clientRangeOptions = id("client-range-picker-options");
   const catalogueContent = id("catalogue-content");
   const overviewHash = "#overview";
+  const informationPages = new Map([
+    ["#packaging", id("packaging-guide")],
+    ["#suppliers", id("packaging-suppliers")]
+  ]);
+  const productSection = id("profile-products");
+  const clientSection = id("profile-clients");
+  const supplierSection = id("profile-suppliers");
   const mobileSearch = id("mobile-search");
   const mobileAccount = id("mobile-account");
   const pageHeader = document.querySelector(".page-header");
@@ -271,7 +278,7 @@
     if (active) {
       clearTimeout(searchTimer);
       saveSettings();
-      if (overview.hidden) rangeScroll.set(active.id, window.scrollY);
+      if (!catalogueContent.hidden) rangeScroll.set(active.id, window.scrollY);
     }
     active = range;
     const hasRangeName = range.client !== range.label;
@@ -304,22 +311,41 @@
   function onRangeHash() {
     const overviewRequested = location.hash === overviewHash;
     const showOverview = overviewRequested && ranges.length > 0;
+    const informationPage = informationPages.get(location.hash);
+    const showDirectory = showOverview || Boolean(informationPage);
     const wasOverview = !overview.hidden;
-    const rangeId = overviewRequested ? active?.id ?? settings.selectedClientRange : location.hash.slice(1);
+    const wasDirectory = catalogueContent.hidden;
+    const rangeId = overviewRequested || informationPage ? active?.id ?? settings.selectedClientRange : location.hash.slice(1);
     const range = ranges.find((entry) => entry.id === rangeId) || ranges[0];
     const changed = range && selectRange(range);
-    if (showOverview && !wasOverview && active) rangeScroll.set(active.id, window.scrollY);
+    if (showDirectory && !wasDirectory && active) rangeScroll.set(active.id, window.scrollY);
     overview.hidden = !showOverview;
-    catalogueContent.hidden = showOverview;
+    catalogueContent.hidden = showDirectory;
+    const isNewInformationPage = informationPage?.hidden;
+    for (const page of informationPages.values()) page.hidden = page !== informationPage;
+    mobileSearch.hidden = Boolean(informationPage);
+    for (const tab of [productSection, clientSection, supplierSection]) tab.removeAttribute("aria-current");
+    const section = location.hash === "#suppliers" ? supplierSection : showDirectory ? clientSection : productSection;
+    section.setAttribute("aria-current", "page");
     setMobileSearch(searchPanel.hasAttribute("data-mobile-open"));
-    if (!showOverview && active && location.hash === `#${active.id}` && settings.selectedClientRange !== active.id) {
+    if (!showDirectory && active && location.hash === `#${active.id}` && settings.selectedClientRange !== active.id) {
       settings.selectedClientRange = active.id;
       saveSettings();
     }
     clientMenuOptions.querySelector("[aria-current]")?.removeAttribute("aria-current");
     const currentClient = clientMenuRows.get(selectedCatalogue());
-    currentClient?.setAttribute("aria-current", !showOverview && currentClient.matches("a") ? "location" : "true");
+    currentClient?.setAttribute("aria-current", !showDirectory && currentClient.matches("a") ? "location" : "true");
     closeClientMenu();
+    if (informationPage) {
+      overviewTab.removeAttribute("aria-current");
+      if (isNewInformationPage) {
+        window.scrollTo(0, 0);
+        informationPage.querySelector("h1").focus({ preventScroll: true });
+      }
+      if (location.hash === "#packaging") window.NoblePackaging.openGuide();
+      if (location.hash === "#suppliers") window.NoblePackaging.openSuppliers();
+      return;
+    }
     if (showOverview) {
       overviewTab.setAttribute("aria-current", "page");
       if (!wasOverview) {
@@ -333,14 +359,14 @@
     if (shortcutTarget) {
       jumpTo(shortcutTarget);
       shortcutTarget = null;
-    } else if (changed || wasOverview) {
-      window.scrollTo(0, rangeScroll.get(range.id) || 0);
-      if (wasOverview) id("range-title").focus({ preventScroll: true });
+    } else if (changed || wasDirectory) {
+      window.scrollTo(0, rangeScroll.get(range?.id) || 0);
+      if (wasDirectory) id("range-title").focus({ preventScroll: true });
     }
   }
 
   function selectedCatalogue() {
-    return overview.hidden ? active?.id : settings.selectedClientRange;
+    return catalogueContent.hidden ? settings.selectedClientRange : active?.id;
   }
 
   function renderRangeOptions(companies, logos) {
@@ -429,7 +455,7 @@
     clientMenuCatalogues.replaceChildren(...catalogues.map((range) => {
       const item = clientMenuRow("a", range.label, countProducts(range));
       item.href = `#${range.id}`;
-      if (range.id === selected) item.setAttribute("aria-current", overview.hidden ? "location" : "true");
+      if (range.id === selected) item.setAttribute("aria-current", catalogueContent.hidden ? "true" : "location");
       return item;
     }));
     clientMenuTitle.textContent = `${company} catalogues`;
@@ -582,7 +608,8 @@
     itemAnimation?.cancel();
     const product = detailProducts[detailIndex];
     detailPhoto = 0;
-    const rangeName = rangeDisplayName(active);
+    const clientName = clientDisplayName(active);
+    const rangeName = active.client === active.label ? clientName : `${clientName} · ${active.label}`;
     id("detail-range").textContent = rangeName;
     id("mobile-detail-range").textContent = rangeName;
     id("detail-title").textContent = product.name;
@@ -698,12 +725,16 @@
   }
   function catalogueShortcut(target) {
     if (!active) return;
-    if (overview.hidden) jumpTo(target);
+    if (!catalogueContent.hidden) jumpTo(target);
     else {
       shortcutTarget = target;
       location.hash = active.id;
     }
   }
+  productSection.addEventListener("click", () => catalogueShortcut(id("range-title")));
+  id("view-packaging").addEventListener("click", () => {
+    window.NoblePackaging.openProduct(active, detailProducts[detailIndex]);
+  });
   overviewTab.addEventListener("click", () => {
     mobileAccount.open = false;
     if (location.hash === overviewHash) jumpTo(overviewTitle);
@@ -859,6 +890,7 @@
         search.disabled = false;
         mobileSearch.disabled = false;
         overviewTab.disabled = false;
+        productSection.disabled = false;
         clientMenuToggle.disabled = false;
         if (restoreFocus) search.focus();
       } else {
