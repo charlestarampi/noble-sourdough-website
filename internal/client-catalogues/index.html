@@ -205,8 +205,19 @@
   </dialog>
 
   <dialog id="product-detail" aria-labelledby="detail-title">
+    <div class="product-detail-panel">
+    <div id="sku-review" class="sku-review">
+      <button id="sku-review-toggle" type="button" aria-label="No SKU review note" aria-expanded="false" aria-controls="sku-note" disabled>
+        <span aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+          </svg>
+        </span>
+      </button>
+      <p id="sku-note" class="sku-review-note" aria-hidden="true"></p>
+    </div>
     <div class="dialog-header">
-      <div class="detail-heading">
+      <div id="detail-identity" class="detail-heading">
         <p id="detail-range" class="eyebrow"></p>
         <h2 id="detail-title" tabindex="-1"></h2>
       </div>
@@ -220,6 +231,7 @@
       <div class="detail-layout">
         <div class="detail-gallery">
           <div id="detail-media" class="detail-media"></div>
+          <button id="open-product-photos" type="button" aria-label="Open product photos" aria-haspopup="dialog" aria-controls="product-photo-viewer" hidden></button>
           <div id="photo-controls" class="photo-controls" role="group" aria-label="Browse photos" hidden>
             <button id="previous-photo" class="round-button" type="button" aria-label="Previous photo">‹</button>
             <span id="photo-index" aria-live="polite"></span>
@@ -227,22 +239,25 @@
           </div>
         </div>
         <div class="detail-copy">
-          <div class="detail-heading">
+          <div id="mobile-detail-summary" class="mobile-detail-summary">
+            <dl id="mobile-detail-sku"></dl>
+          </div>
+          <div id="detail-bake" class="detail-heading">
             <p class="eyebrow"><span id="detail-bake-label">Bake status · </span><span id="detail-bake-status"></span></p>
           </div>
           <p class="detail-description"><span id="detail-description-label">Description: </span><span id="detail-description"></span></p>
-          <dl class="product-details">
+          <dl id="detail-specs" class="product-details">
             <div><dt>Weight</dt><dd id="detail-weight"></dd></div>
             <div><dt id="dimension-label">Size</dt><dd id="dimension-value"></dd></div>
-            <div><dt id="detail-code-label">Product code (internal SKU)</dt><dd id="internal-sku"></dd></div>
+            <div><dt id="detail-code-label">Internal SKU</dt><dd id="internal-sku"></dd></div>
             <div><dt>Allergens</dt><dd id="detail-allergens"></dd></div>
-            <div class="detail-customer-sku"><dt>Customer SKU</dt><dd><span id="client-sku"></span><button id="copy-customer-sku" type="button" aria-label="Copy Customer SKU" hidden>Copy</button></dd></div>
+            <div id="detail-customer-sku" class="detail-customer-sku"><dt>Customer SKU</dt><dd><span id="client-sku"></span><button id="copy-customer-sku" type="button" aria-label="Copy Customer SKU" hidden>Copy</button></dd></div>
           </dl>
-          <p id="sku-note" class="sku-note" hidden></p>
         </div>
       </div>
     </div>
   <section id="product-packaging" class="detail-scroll product-packaging" aria-labelledby="product-packaging-title" hidden>
+    <div id="packaging-detail-identity"></div>
     <h3 id="product-packaging-title">Product packaging</h3>
     <p id="packaging-product-context" class="packaging-context"></p>
     <p id="packaging-product-status" class="packaging-status" role="status"></p>
@@ -264,12 +279,27 @@
       </div>
     </form>
   </section>
-    <nav id="item-controls" class="item-controls" aria-label="Browse products" hidden>
-      <button id="previous-item" type="button" aria-label="Previous item">←&nbsp; Previous</button>
-      <span role="status"><span class="sr-only">Item </span><span id="item-index"></span></span>
-      <button id="next-item" type="button" aria-label="Next item">Next &nbsp;→</button>
-    </nav>
+    <div class="detail-footer">
+      <button id="mobile-detail-pane" type="button" class="button" aria-controls="product-packaging">View Packaging</button>
+    </div>
     <p id="item-feedback" class="item-feedback" role="status" aria-atomic="true"></p>
+    </div>
+    <nav id="item-controls" class="item-controls" aria-label="Browse products" hidden>
+      <button id="previous-item" type="button" aria-label="Previous item">←<span class="item-button-label">&nbsp; Previous</span></button>
+      <span role="status"><span class="sr-only">Item </span><span id="item-index"></span></span>
+      <button id="next-item" type="button" aria-label="Next item"><span class="item-button-label">Next &nbsp;</span>→</button>
+    </nav>
+  </dialog>
+  <dialog id="product-photo-viewer" aria-label="Product photos">
+    <div class="photo-viewer-header">
+      <span id="viewer-photo-index" role="status"></span>
+      <button id="close-product-photos" class="round-button" type="button" aria-label="Close product photos" autofocus>×</button>
+    </div>
+    <div id="viewer-photo-stage" class="detail-media"></div>
+    <div id="viewer-photo-controls" class="photo-controls" role="group" aria-label="Browse photos" hidden>
+      <button id="viewer-previous-photo" class="round-button" type="button" aria-label="Previous photo">‹</button>
+      <button id="viewer-next-photo" class="round-button" type="button" aria-label="Next photo">›</button>
+    </div>
   </dialog>
   <dialog id="packaging-editor" class="packaging-dialog packaging-editor" aria-labelledby="packaging-editor-title">
     <header class="packaging-heading">

@@ -6,17 +6,34 @@
     return node;
   };
   const dialog = id("product-detail");
+  const detailTitle = id("detail-title");
   const detailScroll = id("detail-scroll");
   const packagingPane = id("product-packaging");
   const detailsButton = id("show-product-details");
   const packagingButton = id("view-packaging");
+  const mobilePaneButton = id("mobile-detail-pane");
+  const detailIdentity = id("detail-identity");
+  const detailSku = id("detail-customer-sku");
+  const detailHeader = detailIdentity.parentElement;
+  const detailSpecs = detailSku.parentElement;
   const detailCopy = dialog.querySelector(".detail-copy");
+  const detailDescription = dialog.querySelector(".detail-description");
+  const detailBake = id("detail-bake");
+  const mobileSummary = id("mobile-detail-summary");
+  const skuReview = id("sku-review");
+  const skuReviewToggle = id("sku-review-toggle");
+  const skuNote = id("sku-note");
   const photoStage = id("detail-media");
   const photoControls = id("photo-controls");
+  const photoViewer = id("product-photo-viewer");
+  const photoTrigger = id("open-product-photos");
+  const viewerStage = id("viewer-photo-stage");
+  const viewerControls = id("viewer-photo-controls");
   const previousItem = id("previous-item");
   const nextItem = id("next-item");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const desktop = matchMedia("(min-width: 761px)");
+  const mobileDetail = matchMedia("(max-width: 760px), (max-width: 950px) and (max-height: 500px) and (orientation: landscape)");
   const galleryEase = "cubic-bezier(.22, 1, .36, 1)";
   const grid = id("grid");
   const table = id("table-view");
@@ -550,18 +567,23 @@
   function renderPhoto(direction = 0) {
     const { photos, name } = detailProducts[detailIndex];
     const photo = photos[detailPhoto];
-    const outgoing = photoStage.querySelector(".current-photo");
+    const stage = photoViewer.open ? viewerStage : photoStage;
+    const controls = photoViewer.open ? viewerControls : photoControls;
+    const index = id(photoViewer.open ? "viewer-photo-index" : "photo-index");
+    const outgoing = stage.querySelector(".current-photo");
     const slide = photo ? photoImage(photo, name) : element("span", "Photo pending");
     slide.className = photo ? "current-photo" : "placeholder";
     slide.draggable = false;
-    photoStage.replaceChildren(slide);
-    photoControls.hidden = photos.length < 2;
-    id("photo-index").textContent = photo ? `${detailPhoto + 1} / ${photos.length}` : "";
+    stage.replaceChildren(slide);
+    controls.hidden = photos.length < 2;
+    index.textContent = photo ? `${detailPhoto + 1} / ${photos.length}` : "";
+    if (photoViewer.open) viewerStage.classList.toggle("can-swipe", photos.length > 1);
+    else photoTrigger.hidden = !photo;
     if (!direction || reducedMotion.matches || !outgoing) return;
 
     outgoing.className = "outgoing-photo";
     outgoing.setAttribute("aria-hidden", "true");
-    photoStage.prepend(outgoing);
+    stage.prepend(outgoing);
     const options = { duration: 200, easing: galleryEase, fill: "both" };
     const departure = outgoing.animate([
       { opacity: 1, transform: outgoing.style.transform || "translateX(0)" },
@@ -576,9 +598,10 @@
 
   function movePhoto(offset) {
     const total = detailProducts[detailIndex].photos.length;
-    if (total < 2 || photoDrag) return;
+    if (total < 2 || photoDrag) return false;
     detailPhoto = (detailPhoto + offset + total) % total;
     renderPhoto(offset);
+    return true;
   }
 
   function moveItem(offset) {
@@ -597,21 +620,44 @@
     return true;
   }
 
-  function finishPhotoDrag(event, completed) {
+  function finishPhotoDrag(event, completed, onSwipe) {
     if (photoDrag?.id !== event.pointerId) return;
     const { startX, startY, slide } = photoDrag;
     photoDrag = null;
-    photoStage.classList.remove("is-dragging");
+    event.currentTarget.classList.remove("is-dragging");
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     const swiped = completed && Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35;
-    if (swiped && moveItem(dx < 0 ? 1 : -1)) return;
+    if (swiped && onSwipe(dx < 0 ? 1 : -1)) return;
     const offset = slide.style.transform;
     slide.style.transform = "";
     if (offset && !reducedMotion.matches) {
       slide.animate([{ transform: offset }, { transform: "translateX(0)" }],
                     { duration: 160, easing: galleryEase });
     }
+  }
+
+  function bindPhotoSwipe(stage, onSwipe) {
+    stage.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0 || !stage.classList.contains("can-swipe")) return;
+      if (stage === photoStage && mobileDetail.matches) return;
+      const slide = stage.querySelector(".current-photo, .placeholder");
+      slide.getAnimations().forEach((animation) => animation.cancel());
+      photoDrag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, slide };
+      stage.classList.add("is-dragging");
+      stage.setPointerCapture(event.pointerId);
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (photoDrag?.id !== event.pointerId || reducedMotion.matches) return;
+      const dx = event.clientX - photoDrag.startX;
+      const dy = event.clientY - photoDrag.startY;
+      if (Math.abs(dx) <= Math.abs(dy)) return;
+      const offset = Math.max(-84, Math.min(84, dx * .45));
+      photoDrag.slide.style.transform = `translateX(${offset}px)`;
+    });
+    stage.addEventListener("pointerup", (event) => finishPhotoDrag(event, true, onSwipe));
+    stage.addEventListener("pointercancel", (event) => finishPhotoDrag(event, false, onSwipe));
+    stage.addEventListener("lostpointercapture", (event) => finishPhotoDrag(event, false, onSwipe));
   }
 
   function renderDetail() {
@@ -621,7 +667,7 @@
     const clientName = clientDisplayName(active);
     const rangeName = active.client === active.label ? clientName : `${clientName} · ${active.label}`;
     id("detail-range").textContent = rangeName;
-    id("detail-title").textContent = product.name;
+    detailTitle.textContent = product.name;
     const { dimensions, weight } = productSpecs(product);
     const bakeStatus = fullyBakedExceptions.has(active.id) ? product.bakeStatus?.trim() : "Fully baked";
     const description = product.description?.trim();
@@ -636,14 +682,16 @@
     id("detail-weight").textContent = weight || "N/A";
     id("dimension-label").textContent = product.dimensions?.estimated ? "Estimated size" : "Size";
     id("dimension-value").textContent = dimensions || "N/A";
-    id("detail-code-label").textContent = productCode ? "Product code" : "Product code (internal SKU)";
+    id("detail-code-label").textContent = productCode ? "Product code" : "Internal SKU";
     id("internal-sku").textContent = productCode || product.internalSku || "N/A";
     id("detail-allergens").textContent = allergens || "N/A";
     id("client-sku").textContent = product.customerSku || "N/A";
     copySku.hidden = !product.customerSku;
-    const skuNote = id("sku-note");
-    skuNote.textContent = product.skuNote || "";
-    skuNote.hidden = !product.skuNote;
+    const note = product.skuNote?.trim();
+    setSkuReviewOpen(false);
+    skuNote.textContent = note || "";
+    skuReviewToggle.disabled = !note;
+    skuReviewToggle.setAttribute("aria-label", note ? "SKU review note" : "No SKU review note");
     renderPhoto();
     const total = detailProducts.length;
     photoStage.classList.toggle("can-swipe", total > 1);
@@ -738,21 +786,46 @@
     if (catalogueContent.hidden) location.hash = active.id;
     else jumpTo(id("range-title"));
   });
+  function placeProductDetails() {
+    const identity = mobileDetail.matches
+      ? (packagingPane.hidden ? mobileSummary : id("packaging-detail-identity"))
+      : detailHeader;
+    const sku = mobileDetail.matches ? id("mobile-detail-sku") : detailSpecs;
+    if (detailIdentity.parentElement !== identity) {
+      if (identity === mobileSummary) identity.insertBefore(detailIdentity, detailBake.parentElement === identity ? detailBake : null);
+      else identity.prepend(detailIdentity);
+    }
+    if (mobileDetail.matches && detailBake.parentElement !== mobileSummary) mobileSummary.append(detailBake);
+    if (!mobileDetail.matches && detailBake.parentElement !== detailCopy) detailCopy.insertBefore(detailBake, detailDescription);
+    if (detailSku.parentElement !== sku) sku.append(detailSku);
+  }
+  mobileDetail.addEventListener("change", placeProductDetails);
+
   function setProductPane(showPackaging) {
+    setSkuReviewOpen(false);
     packagingPane.hidden = !showPackaging;
     detailScroll.hidden = showPackaging;
     detailsButton.setAttribute("aria-pressed", String(!showPackaging));
     packagingButton.setAttribute("aria-pressed", String(showPackaging));
+    mobilePaneButton.textContent = showPackaging ? "Product details" : "View Packaging";
+    mobilePaneButton.setAttribute("aria-controls", (showPackaging ? detailScroll : packagingPane).id);
+    placeProductDetails();
   }
-  detailsButton.addEventListener("click", () => {
+  function showProductDetails() {
     if (packagingPane.hidden || !window.NoblePackaging.canLeaveProduct()) return;
     setProductPane(false);
     window.NoblePackaging.clearProduct();
-  });
-  packagingButton.addEventListener("click", () => {
+  }
+  function showProductPackaging() {
     if (!packagingPane.hidden) return;
     setProductPane(true);
     window.NoblePackaging.openProduct(active, detailProducts[detailIndex]);
+  }
+  detailsButton.addEventListener("click", showProductDetails);
+  packagingButton.addEventListener("click", showProductPackaging);
+  mobilePaneButton.addEventListener("click", () => {
+    if (packagingPane.hidden) showProductPackaging();
+    else showProductDetails();
   });
   clientRangeOptions.addEventListener("click", (event) => {
     if (event.target.closest("a")) clientRangePicker.close();
@@ -829,8 +902,28 @@
     saveSettings();
   });
   id("close").addEventListener("click", closeProduct);
+  function setSkuReviewOpen(open) {
+    skuReviewToggle.setAttribute("aria-expanded", String(open));
+    skuNote.setAttribute("aria-hidden", String(!open));
+  }
+  skuReviewToggle.addEventListener("click", () => {
+    setSkuReviewOpen(skuReviewToggle.getAttribute("aria-expanded") === "false");
+  });
+  skuReviewToggle.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !skuReview.contains(event.relatedTarget)) setSkuReviewOpen(false);
+  });
+  dialog.addEventListener("click", (event) => {
+    if (!skuReview.contains(event.target) && skuReviewToggle.getAttribute("aria-expanded") === "true") {
+      setSkuReviewOpen(false);
+    }
+  });
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
+    if (skuReviewToggle.getAttribute("aria-expanded") === "true") {
+      setSkuReviewOpen(false);
+      skuReviewToggle.focus({ preventScroll: true });
+      return;
+    }
     closeProduct();
   });
   copySku.addEventListener("click", async () => {
@@ -843,27 +936,29 @@
   });
   id("previous-photo").addEventListener("click", () => movePhoto(-1));
   id("next-photo").addEventListener("click", () => movePhoto(1));
+  id("viewer-previous-photo").addEventListener("click", () => movePhoto(-1));
+  id("viewer-next-photo").addEventListener("click", () => movePhoto(1));
   previousItem.addEventListener("click", () => moveItem(-1));
   nextItem.addEventListener("click", () => moveItem(1));
-  photoStage.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button !== 0 || detailProducts.length < 2) return;
-    const slide = photoStage.querySelector(".current-photo, .placeholder");
-    slide.getAnimations().forEach((animation) => animation.cancel());
-    photoDrag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, slide };
-    photoStage.classList.add("is-dragging");
-    photoStage.setPointerCapture(event.pointerId);
+  bindPhotoSwipe(photoStage, moveItem);
+  bindPhotoSwipe(viewerStage, movePhoto);
+  photoTrigger.addEventListener("click", () => {
+    photoViewer.showModal();
+    renderPhoto();
   });
-  photoStage.addEventListener("pointermove", (event) => {
-    if (photoDrag?.id !== event.pointerId || reducedMotion.matches) return;
-    const dx = event.clientX - photoDrag.startX;
-    const dy = event.clientY - photoDrag.startY;
-    if (Math.abs(dx) <= Math.abs(dy)) return;
-    const offset = Math.max(-84, Math.min(84, dx * .45));
-    photoDrag.slide.style.transform = `translateX(${offset}px)`;
+  id("close-product-photos").addEventListener("click", () => photoViewer.close());
+  photoViewer.addEventListener("close", () => {
+    photoDrag = null;
+    viewerStage.classList.remove("is-dragging");
+    if (!dialog.open) return;
+    renderPhoto();
+    if (mobileDetail.matches) photoTrigger.focus({ preventScroll: true });
   });
-  photoStage.addEventListener("pointerup", (event) => finishPhotoDrag(event, true));
-  photoStage.addEventListener("pointercancel", (event) => finishPhotoDrag(event, false));
-  photoStage.addEventListener("lostpointercapture", (event) => finishPhotoDrag(event, false));
+  photoViewer.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    movePhoto(event.key === "ArrowLeft" ? -1 : 1);
+  });
   dialog.addEventListener("close", () => {
     itemAnimation?.cancel();
     photoDrag = null;
