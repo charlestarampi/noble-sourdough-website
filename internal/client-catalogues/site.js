@@ -27,6 +27,9 @@
   const sidebarToggle = id("sidebar-toggle");
   const overview = id("client-overview");
   const overviewTitle = id("client-overview-title");
+  const overviewCount = id("client-overview-count");
+  const clientDirectory = id("client-directory");
+  const clientSearch = id("client-search");
   const clientRangePicker = id("client-range-picker");
   const clientRangeOptions = id("client-range-picker-options");
   const catalogueContent = id("catalogue-content");
@@ -96,6 +99,9 @@
   let presentedHash;
 
   const clientDisplayName = (range) => range.client.toUpperCase();
+  const normalizeSearch = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const clientKeywords = (name, company, catalogues) =>
+    normalizeSearch([name, company, ...catalogues.map((catalogue) => catalogue.label)].join(" "));
   const hasMissingSku = (product) => !product.internalSku || !product.customerSku;
 
   function productSpecs(product) {
@@ -223,12 +229,11 @@
 
   function renderProducts(animate = true) {
     if (!active) return;
-    const normalize = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-    const query = normalize(search.value).trim().split(/\s+/).filter(Boolean);
+    const query = normalizeSearch(search.value).trim().split(/\s+/).filter(Boolean);
     const matches = active.products.filter((product) => {
       const skus = [product.internalSku, product.customerSku, product.productionSku, product.productCode].filter(Boolean);
-      const reference = normalize([product.name, ...skus, active.client, active.label].join(" "));
-      const skuReferences = skus.map((sku) => normalize(String(sku)).replace(/[^a-z0-9]/g, ""));
+      const reference = normalizeSearch([product.name, ...skus, active.client, active.label].join(" "));
+      const skuReferences = skus.map((sku) => normalizeSearch(String(sku)).replace(/[^a-z0-9]/g, ""));
       return query.every((word) => {
         const compact = word.replace(/[^a-z0-9]/g, "");
         return reference.includes(word) || (compact && skuReferences.some((sku) => sku.includes(compact)));
@@ -296,13 +301,13 @@
       return;
     }
     if (dialog.open) dialog.close();
-    const overviewRequested = location.hash === overviewHash;
-    const showOverview = overviewRequested;
-    const informationPage = informationPages.get(location.hash);
+    const route = location.hash || overviewHash;
+    const showOverview = route === overviewHash;
+    const informationPage = informationPages.get(route);
     const showDirectory = showOverview || Boolean(informationPage);
-    const rangeId = showDirectory || !location.hash ? active?.id ?? settings.selectedClientRange : location.hash.slice(1);
+    const rangeId = showDirectory ? active?.id ?? settings.selectedClientRange : route.slice(1);
     const range = ranges.find((entry) => entry.id === rangeId) || ranges[0];
-    const nextSection = showDirectory ? location.hash : range?.id ?? "products";
+    const nextSection = showDirectory ? route : range?.id ?? "products";
     const sectionChanged = nextSection !== currentSection;
     if (sectionChanged && currentSection) sectionScroll.set(currentSection, window.scrollY);
     currentSection = nextSection;
@@ -312,7 +317,7 @@
     catalogueContent.hidden = showDirectory;
     for (const page of informationPages.values()) page.hidden = page !== informationPage;
     for (const tab of [productSection, clientSection, packagingSection, supplierSection]) tab.removeAttribute("aria-current");
-    const section = { "#overview": clientSection, "#packaging": packagingSection, "#suppliers": supplierSection }[location.hash] || productSection;
+    const section = { [overviewHash]: clientSection, "#packaging": packagingSection, "#suppliers": supplierSection }[route] || productSection;
     section.setAttribute("aria-current", "page");
     if (!showDirectory && active) settings.selectedClientRange = active.id;
     saveSettings();
@@ -330,8 +335,8 @@
       const scroll = sectionScroll.get(nextSection) || 0;
       heading.focus({ preventScroll: true });
       window.scrollTo(0, scroll);
-      const loaded = location.hash === "#packaging" ? window.NoblePackaging.openGuide() :
-        location.hash === "#suppliers" ? window.NoblePackaging.openSuppliers() : null;
+      const loaded = route === "#packaging" ? window.NoblePackaging.openGuide() :
+        route === "#suppliers" ? window.NoblePackaging.openSuppliers() : null;
       if (scroll && loaded) {
         const position = window.scrollY;
         loaded.then(() => {
@@ -367,7 +372,7 @@
           const item = clientMenuRow(grouped ? "button" : "a", name, grouped
             ? `${catalogues.length} catalogues`
             : range.label === company ? countProducts(range) : range.label);
-          item.dataset.keywords = [name, company, ...catalogues.map((catalogue) => catalogue.label)].join(" ").toLowerCase();
+          item.dataset.keywords = clientKeywords(name, company, catalogues);
           const image = element("span");
           image.className = "client-menu-logo";
           const logo = logos.get(company);
@@ -447,7 +452,7 @@
   }
 
   function filterClientMenu() {
-    const query = clientMenuSearch.value.toLowerCase().trim().split(/\s+/);
+    const query = normalizeSearch(clientMenuSearch.value).trim().split(/\s+/);
     let matches = 0;
     for (const group of pickerMenu.options.children) {
       let count = 0;
@@ -493,6 +498,7 @@
     const cards = clients.map(([company, catalogues]) => {
       const name = overviewClientName(company);
       const card = element("li");
+      card.dataset.keywords = clientKeywords(name, company, catalogues);
       const [first] = catalogues;
       const tile = element(catalogues.length === 1 ? "a" : "button");
       tile.className = "client-tile";
@@ -522,8 +528,23 @@
       card.append(tile);
       return card;
     });
-    id("client-directory").replaceChildren(...cards);
-    id("client-overview-count").textContent = `${companies.size} clients · ${ranges.length} catalogues`;
+    clientDirectory.replaceChildren(...cards);
+    id("client-directory-search").hidden = !cards.length;
+    filterClientDirectory();
+  }
+
+  function filterClientDirectory() {
+    const terms = normalizeSearch(clientSearch.value).trim().split(/\s+/).filter(Boolean);
+    let count = 0;
+    for (const card of clientDirectory.children) {
+      card.hidden = !terms.every((term) => card.dataset.keywords.includes(term));
+      if (!card.hidden) count++;
+    }
+    const total = clientDirectory.children.length;
+    const summary = total === 0 ? "No client catalogues available." :
+      terms.length === 0 ? `${total} clients · ${ranges.length} catalogues` :
+      count === 0 ? "No clients match your search." : `${count} of ${total} clients`;
+    if (overviewCount.textContent !== summary) overviewCount.textContent = summary;
   }
 
   function renderPhoto(direction = 0) {
@@ -786,6 +807,7 @@
     });
   }
   clientMenuSearch.addEventListener("input", filterClientMenu);
+  clientSearch.addEventListener("input", filterClientDirectory);
   for (const [container, menu] of [[clientMenu, pickerMenu], [clientSidebar, sidebarMenu]]) {
     menu.back.addEventListener("click", () => showClientMenuOptions(menu, true));
     container.addEventListener("keydown", (event) => {
@@ -873,7 +895,7 @@
     id("catalogue-loading").hidden = false;
     id("error").hidden = true;
     overviewRetry.hidden = true;
-    id("client-overview-count").textContent = "Loading clients…";
+    overviewCount.textContent = "Loading clients…";
     id("range-title").textContent = "Loading catalogue";
     id("results").textContent = "Loading products…";
     const controller = new AbortController();
@@ -916,7 +938,7 @@
         navigator.onLine === false ? "You’re offline. Reconnect to the internet and try again." :
         "The catalogue couldn’t load. Try again in a moment.";
       id("catalogue-error-message").textContent = message;
-      id("client-overview-count").textContent = message;
+      overviewCount.textContent = message;
       reconnect.hidden = !needsSession;
       retry.hidden = needsSession;
       overviewRetry.hidden = false;

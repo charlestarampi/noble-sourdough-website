@@ -46,15 +46,24 @@
         </div>
         <span>Local preview</span>
         <nav class="profile-sections" aria-label="Product Profile sections">
+          <a href="#overview" id="profile-clients" aria-current="page">Clients</a>
           <button type="button" id="profile-products" aria-controls="catalogue-content" disabled>Products</button>
-          <a href="#overview" id="profile-clients">Clients</a>
           <a href="#packaging" id="profile-packaging">Packaging Guide</a>
           <a href="#suppliers" id="profile-suppliers">Suppliers</a>
         </nav>
       </header>
-      <section id="client-overview" class="content client-overview" aria-labelledby="client-overview-title" hidden>
-        <h1 id="client-overview-title" tabindex="-1">All clients</h1>
-        <p id="client-overview-count" role="status"></p>
+      <section id="client-overview" class="content client-overview" aria-labelledby="client-overview-title">
+        <div class="section-head">
+          <div>
+            <h1 id="client-overview-title" tabindex="-1">All clients</h1>
+            <p id="client-overview-count" role="status">Loading clients…</p>
+          </div>
+          <label class="search" id="client-directory-search" hidden>
+            <span aria-hidden="true" class="search-icon"></span>
+            <span class="sr-only">Search clients or catalogues</span>
+            <input id="client-search" type="search" placeholder="Search clients or catalogues" aria-controls="client-directory">
+          </label>
+        </div>
         <button id="retry-overview" type="button" class="button" hidden>Retry</button>
         <ul id="client-directory" class="client-directory"></ul>
       </section>
@@ -85,7 +94,7 @@
         <button id="packaging-suppliers-retry" class="button" type="button" hidden>Retry</button>
         <a class="packaging-guide-link" href="#packaging">Open the Packaging Guide</a>
       </section>
-      <div id="catalogue-content" class="content">
+      <div id="catalogue-content" class="content" hidden>
         <div class="range-context">
           <a href="#overview">All clients</a>
           <button id="client-menu-toggle" class="button client-picker" type="button" popovertarget="client-menu" aria-controls="client-menu" aria-expanded="false" aria-haspopup="dialog" disabled>
