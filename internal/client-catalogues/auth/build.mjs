@@ -18,8 +18,17 @@ if (!photos.length || photos.some((file) => !file.isFile() || !/^[A-Za-z0-9_.-]+
 }
 const { clientLogos = {} } = JSON.parse(await readFile(join(source, "catalogues.json"), "utf8"));
 const assetNames = new Set(photos.map((file) => file.name));
-for (const slug of Object.values(clientLogos)) {
-  if (typeof slug !== "string" || !/^[a-z0-9-]+$/.test(slug) || !assetNames.has(`client-logo-${slug}.webp`)) {
+const here = dirname(fileURLToPath(import.meta.url));
+const logoDirectory = join(here, "../client-logos");
+const versionedLogos = new Set(await readdir(logoDirectory));
+const logoOverrides = [];
+for (const slug of new Set(Object.values(clientLogos))) {
+  if (typeof slug !== "string" || !/^[a-z0-9-]+$/.test(slug)) {
+    throw new Error("The catalogue references an invalid client logo.");
+  }
+  const filename = `client-logo-${slug}.webp`;
+  if (versionedLogos.has(filename)) logoOverrides.push(filename);
+  else if (!assetNames.has(filename)) {
     throw new Error("The catalogue references a client logo missing from the export.");
   }
 }
@@ -28,11 +37,11 @@ await mkdir(release);
 const output = join(release, ".vercel", "output");
 const handler = join(output, "functions", "profile.func");
 const privateFiles = join(handler, "catalogue");
-const here = dirname(fileURLToPath(import.meta.url));
 await mkdir(privateFiles, { recursive: true });
 for (const page of pages) await copyFile(join(source, page), join(privateFiles, page));
 await copyFile(join(here, "../../../public/assets/img/favicon.png"), join(privateFiles, "favicon.png"));
 await cp(join(source, "assets"), join(privateFiles, "assets"), { recursive: true });
+for (const logo of logoOverrides) await copyFile(join(logoDirectory, logo), join(privateFiles, "assets", logo));
 await copyFile(join(here, "../intro/dashboard-intro.js"), join(privateFiles, "dashboard-intro.js"));
 for (const file of ["noble-sourdough-logo-animation.mp4", "noble-sourdough-logo-horizontal-cream.webp"]) {
   await copyFile(join(here, "../intro", file), join(privateFiles, "assets", file));
