@@ -33,6 +33,10 @@ await mkdir(privateFiles, { recursive: true });
 for (const page of pages) await copyFile(join(source, page), join(privateFiles, page));
 await copyFile(join(here, "../../../public/assets/img/favicon.png"), join(privateFiles, "favicon.png"));
 await cp(join(source, "assets"), join(privateFiles, "assets"), { recursive: true });
+await copyFile(join(here, "../intro/dashboard-intro.js"), join(privateFiles, "dashboard-intro.js"));
+for (const file of ["noble-sourdough-logo-animation.mp4", "noble-sourdough-logo-horizontal-cream.webp"]) {
+  await copyFile(join(here, "../intro", file), join(privateFiles, "assets", file));
+}
 await copyFile(join(here, "../../../public/assets/img/brand/noble-icon-cream.webp"), join(privateFiles, "assets", "noble-icon-cream.webp"));
 for (const file of ["server.mjs", "pages.mjs", "packaging.mjs"]) await copyFile(join(here, file), join(handler, file));
 
@@ -46,4 +50,4 @@ await writeFile(join(output, "config.json"), JSON.stringify({
   version: 3,
   routes: [{ src: "^/.*$", dest: "/profile" }]
 }));
-console.log(`Packaged ${pages.length + photos.length + 2} catalogue files inside the authenticated function.`);
+console.log(`Packaged ${pages.length + photos.length + 5} catalogue files inside the authenticated function.`);

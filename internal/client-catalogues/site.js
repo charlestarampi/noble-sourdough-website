@@ -114,6 +114,13 @@
   let loading = false;
   let currentSection;
   let presentedHash;
+  const profileLoader = id("profile-loading");
+  const profileProgress = id("profile-loading-progress");
+  const profilePercent = id("profile-loading-percent");
+  const profileScope = location.pathname.startsWith("/guest/") ? "guest" : document.body.dataset.profileHistory;
+  const viewedProfiles = new Set();
+  let profileLoad;
+  profileLoader.firstElementChild.prepend(id("client-overview-loading").querySelector(".catalogue-loader-mark").cloneNode(true));
 
   const clientDisplayName = (range) => range.client.toUpperCase();
   const normalizeSearch = (value) => value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
@@ -140,6 +147,73 @@
     img.decoding = "async";
     return img;
   }
+
+  function closeProfileLoader() {
+    if (!profileLoad) return;
+    clearTimeout(profileLoad.timeout);
+    profileLoad.animation?.cancel();
+    profileLoad = null;
+    if (profileLoader.open) profileLoader.close();
+  }
+
+  function finishProfileLoader(load) {
+    if (profileLoad !== load || load.finished) return;
+    load.finished = true;
+    clearTimeout(load.timeout);
+    viewedProfiles.add(load.key);
+    if (profileScope) {
+      try { localStorage.setItem(load.key, "1"); } catch {}
+    }
+    if (reducedMotion.matches) return closeProfileLoader();
+    load.animation = profileLoader.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: galleryEase });
+    load.animation.finished.then(() => {
+      if (profileLoad === load) closeProfileLoader();
+    }, () => {});
+  }
+
+  function loadProfile(range, product, images) {
+    const identity = product
+      ? ["product", range.id, product.internalSku || "", product.customerSku || "", product.name]
+      : ["client", range.client];
+    const key = `noble-profile-history-v1:${profileScope || "page"}:${JSON.stringify(identity)}`;
+    if (viewedProfiles.has(key)) return;
+    if (profileScope) {
+      try { if (localStorage.getItem(key)) return; } catch {}
+    }
+    closeProfileLoader();
+    const load = { key };
+    profileLoad = load;
+    const total = images.length + 2;
+    let completed = 1; // The selected profile's catalogue data is already rendered.
+    const showProgress = () => {
+      const percent = Math.round(completed / total * 100);
+      profileProgress.value = percent;
+      profilePercent.textContent = `LOADING ${percent}%`;
+    };
+    showProgress();
+    profileLoader.showModal();
+    // Let the profile through if an image or optional packaging request is slow.
+    load.timeout = setTimeout(() => finishProfileLoader(load), 1200);
+    const tasks = images.map((image) => {
+      image.loading = "eager";
+      return image.decode();
+    });
+    tasks.push(window.NoblePackaging.preloadProfile(range, product));
+    for (const task of tasks) {
+      const settled = () => {
+        if (profileLoad !== load || load.finished) return;
+        completed++;
+        showProgress();
+        if (completed === total) finishProfileLoader(load);
+      };
+      task.then(settled, settled);
+    }
+  }
+
+  profileLoader.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (profileLoad) finishProfileLoader(profileLoad);
+  });
 
   function productCard(product) {
     const card = id("product-card").content.firstElementChild.cloneNode(true);
@@ -326,6 +400,7 @@
     const range = ranges.find((entry) => entry.id === rangeId) || ranges[0];
     const nextSection = showDirectory ? route : range?.id ?? "products";
     const sectionChanged = nextSection !== currentSection;
+    if (sectionChanged) closeProfileLoader();
     if (sectionChanged && currentSection) sectionScroll.set(currentSection, window.scrollY);
     currentSection = nextSection;
     presentedHash = location.hash;
@@ -360,6 +435,10 @@
           if (currentSection === nextSection && window.scrollY === position) window.scrollTo(0, scroll);
         });
       }
+    }
+    if (sectionChanged && !showDirectory && range) {
+      const photos = (view === "table" ? rows : grid).querySelectorAll("img");
+      loadProfile(range, null, Array.from(photos).slice(0, 4));
     }
   }
 
@@ -610,6 +689,7 @@
     if (index < 0 || index >= detailProducts.length || photoDrag) return false;
     detailIndex = index;
     renderDetail();
+    loadProfile(active, detailProducts[detailIndex], Array.from(photoStage.querySelectorAll(".current-photo")));
     if (!packagingPane.hidden) window.NoblePackaging.openProduct(active, detailProducts[detailIndex]);
     else if (!reducedMotion.matches) {
       itemAnimation = detailCopy.animate([
@@ -712,6 +792,7 @@
     dialog.toggleAttribute("autofocus", fromPointer);
     dialog.showModal();
     if (fromPointer && document.activeElement !== dialog) dialog.focus({ preventScroll: true });
+    loadProfile(active, product, Array.from(photoStage.querySelectorAll(".current-photo")));
   }
 
   function closeProduct() {
@@ -990,7 +1071,8 @@
     id("catalogue-loading").hidden = false;
     id("error").hidden = true;
     overviewRetry.hidden = true;
-    overviewCount.textContent = "Loading clients…";
+    id("client-overview-loading").hidden = false;
+    overviewCount.textContent = "";
     id("range-title").textContent = "Loading catalogue";
     id("results").textContent = "Loading products…";
     const controller = new AbortController();
@@ -1042,6 +1124,7 @@
     } finally {
       clearTimeout(timer);
       loading = false;
+      id("client-overview-loading").hidden = true;
       id("catalogue-loading").hidden = true;
       id("product-results").setAttribute("aria-busy", "false");
     }

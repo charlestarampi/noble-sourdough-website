@@ -35,6 +35,8 @@
   const pageSize = 24;
   const settingsKey = `noble-packaging-guide-${guest ? "guest" : "admin"}`;
   const productCache = new Map();
+  const productPreloads = new Map();
+  let productCacheRevision = 0;
   try { savedGuide = JSON.parse(sessionStorage.getItem(settingsKey)) || {}; } catch {}
   search.value = savedGuide.query || "";
   id("profile-suppliers").hidden = guest;
@@ -218,7 +220,7 @@
     const retry = id("packaging-retry");
     retry.hidden = true;
     if (!inventory) {
-      guideStatus.textContent = "Loading packaging…";
+      guideStatus.textContent = "Loading the Packaging Guide…";
       guideList.replaceChildren(...Array.from({ length: 4 }, () => node("span", "", "packaging-skeleton")));
     }
     guideList.setAttribute("aria-busy", "true");
@@ -246,7 +248,7 @@
       status.textContent = "The supplier directory is available in Admin Mode.";
       return;
     }
-    status.textContent = "Loading suppliers…";
+    status.textContent = "Loading the supplier directory…";
     try {
       const { items } = await getInventory(refresh);
       const suppliers = new Map();
@@ -291,19 +293,57 @@
     return productDialog.open && !productPane.hidden;
   }
 
+  function productParams(range, product) {
+    return { range: range.id, product: JSON.stringify([product.internalSku || "", product.customerSku || "", product.name]) };
+  }
+
+  async function productItems(params, signal) {
+    const key = JSON.stringify(params);
+    const cached = productCache.get(key);
+    if (cached && Date.now() - cached.at < 45000) return cached.data;
+    if (productPreloads.has(key)) return productPreloads.get(key);
+    const revision = productCacheRevision;
+    const data = await api(params, undefined, signal);
+    if (revision === productCacheRevision) productCache.set(key, { data, at: Date.now() });
+    return data;
+  }
+
+  async function preloadProfile(range, product) {
+    if (!product) return getInventory();
+    const params = productParams(range, product);
+    const key = JSON.stringify(params);
+    if (productPreloads.has(key)) return productPreloads.get(key);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    const request = productItems(params, controller.signal).finally(() => {
+      clearTimeout(timeout);
+      if (productPreloads.get(key) === request) productPreloads.delete(key);
+    });
+    productPreloads.set(key, request);
+    return request;
+  }
+
+  function invalidateProductItems(params) {
+    productCacheRevision++;
+    if (params) {
+      const key = JSON.stringify(params);
+      productCache.delete(key);
+      productPreloads.delete(key);
+    } else {
+      productCache.clear();
+      productPreloads.clear();
+    }
+  }
+
   async function readProduct(product) {
     productRequest?.abort();
     const controller = new AbortController();
     productRequest = controller;
-    productStatus.textContent = "Loading assigned packaging…";
+    productStatus.textContent = "Loading product packaging…";
     id("packaging-product-retry").hidden = true;
     try {
-      const key = JSON.stringify(product.params);
-      const cached = productCache.get(key);
-      const result = cached && Date.now() - cached.at < 45000
-        ? cached.data : await api(product.params, undefined, controller.signal);
+      const result = await productItems(product.params, controller.signal);
       if (product !== currentProduct || !productIsOpen()) return;
-      if (result !== cached?.data) productCache.set(key, { data: result, at: Date.now() });
       Object.assign(product, result);
       showProductItems(product);
       return true;
@@ -317,10 +357,7 @@
   }
 
   function openProduct(range, product) {
-    currentProduct = { params: {
-      range: range.id,
-      product: JSON.stringify([product.internalSku || "", product.customerSku || "", product.name])
-    } };
+    currentProduct = { params: productParams(range, product) };
     id("packaging-product-context").textContent =
       `Internal SKU ${product.internalSku || "not provided"} · Customer SKU ${product.customerSku || "not provided"}`;
     assignmentForm.hidden = true;
@@ -453,7 +490,7 @@
     try {
       await api(undefined, { action: "assign", ...product.params, expected: product.items.map((item) => item.id),
         selected: [...product.selected], confirmed });
-      productCache.delete(JSON.stringify(product.params));
+      invalidateProductItems(product.params);
       product.items = inventory.items.filter((item) => product.selected.has(item.id)).sort((a, b) => a.name.localeCompare(b.name));
       showProductItems(product);
       productStatus.textContent = "Packaging assignments saved.";
@@ -511,7 +548,7 @@
       const { item } = await api(undefined, { ...payload, action: entry ? "edit" : "add", id: entry?.id, version: entry?.version });
       inventory.items = [...inventory.items.filter((row) => row.id !== item.id), item]
         .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
-      productCache.clear();
+      invalidateProductItems();
       editor.close();
       renderGuide("Packaging saved.");
       id("packaging-add").focus();
@@ -539,7 +576,7 @@
     try {
       await api(undefined, { action: "delete", id: itemId, version });
       inventory.items = inventory.items.filter((item) => item.id !== itemId);
-      productCache.clear();
+      invalidateProductItems();
       confirmation.close();
       renderGuide("Packaging deleted.");
       id("packaging-add").focus();
@@ -624,5 +661,5 @@
     id("assignment-verified").checked = false;
     updateDraft(assignmentDraft, assignmentCancel, assignmentDirty());
   });
-  window.NoblePackaging = { openGuide, openProduct, openSuppliers, canLeaveProduct, clearProduct, isEditingAssignments };
+  window.NoblePackaging = { openGuide, openProduct, openSuppliers, preloadProfile, canLeaveProduct, clearProduct, isEditingAssignments };
 })();

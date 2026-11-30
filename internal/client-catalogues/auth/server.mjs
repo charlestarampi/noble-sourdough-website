@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -30,11 +30,12 @@ const types = {
   json: "application/json; charset=utf-8",
   png: "image/png",
   webp: "image/webp",
+  mp4: "video/mp4",
   otf: "font/otf",
   ttf: "font/ttf"
 };
 const guestPages = new Set(dashboardManaged ? ["/sign-in"] : ["/sign-in", "/forgot-password", "/set-password"]);
-const catalogueFilePath = /^\/(?:site\.js|packaging\.(?:css|js)|catalogues\.json|assets\/[A-Za-z0-9_.-]+\.(?:webp|otf|ttf))$/;
+const catalogueFilePath = /^\/(?:site\.js|dashboard-intro\.js|packaging\.(?:css|js)|catalogues\.json|assets\/(?:noble-sourdough-logo-animation\.mp4|[A-Za-z0-9_.-]+\.(?:webp|otf|ttf)))$/;
 const productActions = `
   <div class="profile-actions">
     <a href="/download.csv">Download products</a>
@@ -205,7 +206,7 @@ async function guestPost(response, path, form) {
       });
       if (result.status === 200 && profileRole(result.data?.user)) {
         saveSession(response, result.data);
-        return redirect(response, "/");
+        return redirect(response, "/?entry=sign-in");
       }
       const reason = new Set(["invalid_credentials", "email_not_confirmed", "over_request_rate_limit"]).has(result.data?.error_code)
         ? result.data.error_code
@@ -278,23 +279,44 @@ async function download(response) {
   send(response, 200, "\uFEFF" + rows.map((row) => row.map(quoteCsv).join(",")).join("\r\n"), "text/csv; charset=utf-8");
 }
 
-async function serveFile(response, path, headOnly, guestRequest) {
+async function serveFile(request, response, path, guest = false) {
   const relativePath = path.slice(1);
   const file = join(contentRoot, relativePath);
   const info = await stat(file).catch(() => undefined);
   if (!info?.isFile()) return send(response, 404, "Not found");
-  if (guestRequest) {
+  if (guest) {
     const etag = `W/"${info.size.toString(16)}-${Math.trunc(info.mtimeMs).toString(16)}"`;
     response.setHeader("ETag", etag);
     response.setHeader("Cache-Control", path.startsWith("/assets/") ? "private, max-age=300" : "private, no-cache");
-    if (guestRequest.headers["if-none-match"]?.split(",").some((tag) => ["*", etag].includes(tag.trim()))) {
+    if (request.headers["if-none-match"]?.split(",").some((tag) => ["*", etag].includes(tag.trim()))) {
       response.writeHead(304);
       return response.end();
     }
   }
   const type = types[file.split(".").at(-1)];
+  if (type === types.mp4) {
+    response.setHeader("Accept-Ranges", "bytes");
+    // Mobile Safari probes MP4 files with single-byte-range requests.
+    const range = request.method === "GET" && !request.headers["if-range"]
+      ? request.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+      : null;
+    if (range?.[1] || range?.[2]) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, info.size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), info.size - 1) : info.size - 1;
+      if (start > end) {
+        response.writeHead(416, { "Content-Range": `bytes */${info.size}` });
+        return response.end();
+      }
+      response.writeHead(206, {
+        "Content-Type": type,
+        "Content-Length": end - start + 1,
+        "Content-Range": `bytes ${start}-${end}/${info.size}`
+      });
+      return await pipeline(createReadStream(file, { start, end }), response);
+    }
+  }
   response.writeHead(200, { "Content-Type": type, "Content-Length": info.size });
-  if (headOnly) return response.end();
+  if (request.method === "HEAD") return response.end();
   await pipeline(createReadStream(file), response);
 }
 
@@ -313,7 +335,7 @@ async function serveGuestCatalogue(request, response, path, method) {
     return send(response, 200, guestHtml, types.html);
   }
   if (cataloguePath === "/site.css" || catalogueFilePath.test(cataloguePath)) {
-    return await serveFile(response, cataloguePath, method === "HEAD", request);
+    return await serveFile(request, response, cataloguePath, true);
   }
   return send(response, 404, "Not found");
 }
@@ -378,15 +400,19 @@ export default async function handle(request, response) {
 
     if (path === "/sign-in.css") return send(response, 200, authCss, types.css);
     if (path === "/sign-in.js") return send(response, 200, authFormScript, types.js);
-    if (path === "/favicon.png") return await serveFile(response, path, method === "HEAD");
+    if (path === "/favicon.png") return await serveFile(request, response, path);
     if (guestPages.has(path)) {
       const token = url.searchParams.get("token_hash");
       const type = url.searchParams.get("type");
       return send(response, 200, authPage(path, url.searchParams.get("notice"), validLink(token, type) ? token : "", type, loginMode, formToken(request, response)), types.html);
     }
     const isPage = path === "/" || path === "/index.html" || path === "/manage-access";
-    const role = await authenticate(request, response, isPage && method === "GET");
-    if (!role) return isPage ? redirect(response, "/sign-in") : send(response, 401, "Sign-in required");
+    const profile = await authenticate(request, response, isPage && method === "GET", (user) => {
+      const role = profileRole(user);
+      if (role) return { role, userId: user.id };
+    });
+    if (!profile) return isPage ? redirect(response, "/sign-in") : send(response, 401, "Sign-in required");
+    const { role, userId } = profile;
 
     if (path === "/manage-access") {
       if (role !== "admin") return send(response, 403, "Administrator access required");
@@ -398,11 +424,16 @@ export default async function handle(request, response) {
       const controls = productActions
         .replace("{{ADMIN_LINK}}", role === "admin" ? '<a href="/manage-access">Manage access</a>' : "")
         .replace("{{FORM_TOKEN}}", `<input type="hidden" name="form_token" value="${formToken(request, response)}">`);
-      return send(response, 200, html.replace("<span>Local preview</span>", controls).replace("<span>Internal preview</span>", "<span>Internal catalogue</span>"), types.html);
+      const historyScope = typeof userId === "string" && userId
+        ? createHash("sha256").update(userId).digest("hex") : "";
+      return send(response, 200, html
+        .replace('data-profile-history=""', `data-profile-history="${historyScope}"`)
+        .replace("<span>Local preview</span>", controls)
+        .replace("<span>Internal preview</span>", "<span>Internal catalogue</span>"), types.html);
     }
     if (path === "/site.css") return send(response, 200, (await readFile(join(contentRoot, "site.css"), "utf8")) + actionCss, types.css);
     if (catalogueFilePath.test(path)) {
-      return await serveFile(response, path, method === "HEAD");
+      return await serveFile(request, response, path);
     }
     return send(response, 404, "Not found");
   } catch {

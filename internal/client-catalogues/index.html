@@ -8,10 +8,15 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="packaging.css">
+  <script src="dashboard-intro.js"></script>
   <script src="packaging.js" defer></script>
   <script src="site.js" defer></script>
 </head>
-<body>
+<body data-profile-history="">
+  <div id="dashboard-intro" aria-hidden="true">
+    <video class="dashboard-intro-video" data-src="assets/noble-sourdough-logo-animation.mp4" width="1920" height="1080" preload="none" muted playsinline disablepictureinpicture></video>
+    <img class="dashboard-intro-lockup" data-src="assets/noble-sourdough-logo-horizontal-cream.webp" width="720" height="291" alt="">
+  </div>
   <a class="skip" href="#main">Skip to catalogue</a>
   <div class="workspace sidebar-collapsed">
     <aside class="sidebar">
@@ -56,13 +61,20 @@
         <div class="section-head">
           <div>
             <h1 id="client-overview-title" tabindex="-1">All clients</h1>
-            <p id="client-overview-count" role="status">Loading clients…</p>
+            <p id="client-overview-count" role="status"></p>
           </div>
           <label class="search" id="client-directory-search" hidden>
             <span aria-hidden="true" class="search-icon"></span>
             <span class="sr-only">Search clients or catalogues</span>
             <input id="client-search" type="search" placeholder="Search clients or catalogues" aria-controls="client-directory">
           </label>
+        </div>
+        <div id="client-overview-loading" class="catalogue-loader" role="status">
+          <span class="catalogue-loader-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </span>
+          <span>Loading client catalogues…</span>
+          <span class="catalogue-loader-track" aria-hidden="true"></span>
         </div>
         <button id="retry-overview" type="button" class="button" hidden>Retry</button>
         <ul id="client-directory" class="client-directory"></ul>
@@ -204,6 +216,14 @@
     <ul id="client-range-picker-options"></ul>
   </dialog>
 
+  <dialog id="profile-loading" aria-labelledby="profile-loading-title">
+    <div class="catalogue-loader profile-loading-content">
+      <p id="profile-loading-percent" aria-hidden="true">LOADING 0%</p>
+      <h2 id="profile-loading-title" tabindex="-1" autofocus>Loading Product Profile</h2>
+      <progress id="profile-loading-progress" max="100" value="0" aria-labelledby="profile-loading-title"></progress>
+      <p class="profile-loading-caption">PREPARING PRODUCT DATA, PACKAGING, AND SUPPLIER DETAILS</p>
+    </div>
+  </dialog>
   <dialog id="product-detail" aria-labelledby="detail-title">
     <div class="product-detail-panel">
     <div id="sku-review" class="sku-review">
