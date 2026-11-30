@@ -63,23 +63,38 @@
     addEventListener("resize", update); update();
   });
 
-  /* ---------- Reels: play in place ---------- */
-  $$("[data-reel]").forEach((reel) => {
-    const video = $("video", reel), button = $(".reel-play", reel);
+  /* ---------- Videos: play in place ---------- */
+  const players = $$("[data-reel]").map((reel) => ({
+    reel, video: $("video", reel), button: $(".reel-play", reel),
+  }));
+  const setPlaying = ({ reel, video, button }, playing) => {
+    reel.classList.toggle("is-playing", playing);
+    video.controls = playing;
+    button.inert = playing;
+  };
+  players.forEach((player) => {
+    const { reel, video, button } = player;
+    video.controls = false;
+    button.hidden = false;
     button.addEventListener("click", () => {
-      $$("[data-reel] video").forEach((v) => { if (v !== video) { v.pause(); v.closest("[data-reel]").classList.remove("is-playing"); v.controls = false; } });
-      reel.classList.add("is-playing");
-      video.controls = true;
-      video.play().then(() => video.focus()).catch(() => {
-        reel.classList.remove("is-playing");
-        video.controls = false;
-        button.focus();
+      players.forEach((other) => {
+        if (other === player) return;
+        other.video.pause();
+        setPlaying(other, false);
+      });
+      setPlaying(player, true);
+      video.play().then(() => {
+        if (reel.classList.contains("is-playing")) video.focus({ preventScroll: true });
+      }).catch(() => {
+        if (!reel.classList.contains("is-playing")) return;
+        setPlaying(player, false);
+        button.focus({ preventScroll: true });
       });
     });
     video.addEventListener("ended", () => {
-      if (document.activeElement === video) button.focus();
-      reel.classList.remove("is-playing");
-      video.controls = false;
+      const wasFocused = document.activeElement === video;
+      setPlaying(player, false);
+      if (wasFocused) button.focus({ preventScroll: true });
     });
   });
 
@@ -103,7 +118,11 @@
   const cat = $("[data-catalogue]");
   if (cat) {
     const toolbar = $("[data-catalogue-toolbar]");
-    const category = $("[data-catalogue-category]", toolbar);
+    const picker = $("[data-catalogue-category]", toolbar);
+    const trigger = $(".cat-category-trigger", picker);
+    const selection = $("#catalogue-category-selection", trigger);
+    const menu = $(".cat-category-menu", picker);
+    const options = $$("[data-category-option]", menu);
     const search = $("[data-catalogue-search]", toolbar);
     const count = $("[data-catalogue-count]", toolbar);
     const reset = $("[data-catalogue-reset]", toolbar);
@@ -112,12 +131,50 @@
     const categories = $$("[data-category]", cat);
     const groups = $$("[data-group]", cat);
     const categoryIds = new Set(categories.map((item) => item.dataset.category));
+    let category = "all";
+
+    const setCategory = (value) => {
+      category = value;
+      options.forEach((option) => {
+        const selected = option.dataset.categoryOption === value;
+        option.setAttribute("aria-selected", String(selected));
+        if (selected) selection.textContent = option.textContent;
+      });
+    };
+
+    const positionMenu = () => {
+      if (menu.hidden) return;
+      const rect = trigger.getBoundingClientRect();
+      const below = innerHeight - rect.bottom - 16;
+      const above = rect.top - ($("[data-header]")?.getBoundingClientRect().bottom ?? 0) - 16;
+      const openUp = below < 240 && above > below;
+      menu.classList.toggle("opens-up", openUp);
+      menu.style.setProperty("--category-menu-space", `${Math.max(0, openUp ? above : below)}px`);
+    };
+
+    const closeMenu = (restoreFocus = false) => {
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+      if (restoreFocus) trigger.focus({ preventScroll: true });
+    };
+
+    const focusOption = (option) => {
+      option.focus({ preventScroll: true });
+      option.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+
+    const openMenu = () => {
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      positionMenu();
+      focusOption($('[aria-selected="true"]', menu));
+    };
 
     const apply = () => {
       const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
       let shown = 0;
       products.forEach((product) => {
-        const inCategory = category.value === "all" || product.closest("[data-category]").dataset.category === category.value;
+        const inCategory = category === "all" || product.closest("[data-category]").dataset.category === category;
         product.hidden = !inCategory || !terms.every((term) => product.dataset.search.includes(term));
         if (!product.hidden) shown++;
       });
@@ -125,12 +182,12 @@
       groups.forEach((item) => { item.hidden = !$("[data-category]:not([hidden])", item); });
       empty.hidden = shown !== 0;
       count.textContent = `${shown} product${shown === 1 ? "" : "s"}`;
-      reset.disabled = category.value === "all" && !search.value;
+      reset.disabled = category === "all" && !search.value;
     };
 
     const updateHash = () => {
       const url = new URL(location.href);
-      url.hash = category.value === "all" ? "" : category.value;
+      url.hash = category === "all" ? "" : category;
       history.replaceState(history.state, "", url);
     };
 
@@ -140,7 +197,7 @@
       catch { id = ""; }
       const productCategory = document.getElementById(id)?.closest(".product")?.closest("[data-category]");
       const linkedCategory = productCategory?.dataset.category;
-      category.value = categoryIds.has(id) ? id : linkedCategory || "all";
+      setCategory(categoryIds.has(id) ? id : linkedCategory || "all");
       apply();
     };
 
@@ -149,15 +206,67 @@
         cat.scrollIntoView({ block: "start" });
       }
     };
-    category.addEventListener("change", () => {
+    trigger.addEventListener("click", () => {
+      if (menu.hidden) openMenu();
+      else closeMenu(true);
+    });
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        openMenu();
+      }
+    });
+    menu.addEventListener("keydown", (event) => {
+      const index = options.indexOf(document.activeElement);
+      let option;
+      switch (event.key) {
+        case "Escape":
+          event.preventDefault();
+          closeMenu(true);
+          return;
+        case "Tab":
+          if (event.shiftKey) {
+            event.preventDefault();
+            closeMenu(true);
+          }
+          return;
+        case "ArrowDown": option = options[Math.min(index + 1, options.length - 1)]; break;
+        case "ArrowUp": option = options[Math.max(index - 1, 0)]; break;
+        case "Home": option = options[0]; break;
+        case "End": option = options.at(-1); break;
+        default:
+          if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            const key = event.key.toLowerCase();
+            option = [...options.slice(index + 1), ...options.slice(0, index + 1)]
+              .find((item) => item.textContent.toLowerCase().startsWith(key));
+          }
+      }
+      if (option) {
+        event.preventDefault();
+        focusOption(option);
+      }
+    });
+    menu.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-category-option]");
+      if (!option) return;
+      setCategory(option.dataset.categoryOption);
+      closeMenu(true);
       updateHash();
       apply();
       showResults();
     });
+    picker.addEventListener("focusout", (event) => {
+      if (!picker.contains(event.relatedTarget)) closeMenu();
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!menu.hidden && !picker.contains(event.target)) closeMenu();
+    });
+    addEventListener("scroll", positionMenu, { passive: true });
+    addEventListener("resize", positionMenu);
     search.addEventListener("input", apply);
     reset.addEventListener("click", () => {
       search.value = "";
-      category.value = "all";
+      setCategory("all");
       updateHash();
       search.focus({ preventScroll: true });
       apply();

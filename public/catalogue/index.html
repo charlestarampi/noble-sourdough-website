@@ -14,8 +14,8 @@
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css?v=29b79c2f4bda">
-  <script src="/assets/js/site.js?v=f130f126f135" defer></script>
+  <link rel="stylesheet" href="/assets/css/site.css?v=c15b329932ca">
+  <script src="/assets/js/site.js?v=3ee72f554ac0" defer></script>
   <!-- /build:head -->
 </head>
 <body>
@@ -71,10 +71,28 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="1.5"/></svg>
             <input type="search" placeholder="Search" data-catalogue-search autocomplete="off">
           </label>
-          <label class="cat-category-select">
-            <span>Category</span>
-            <select data-catalogue-category><option value="all">All categories (64)</option><option value="sourdough-loaf">Loaves (17)</option><option value="sourdough-baguette">Baguettes (4)</option><option value="sourdough-ciabatta">Ciabattas (3)</option><option value="sliced-sourdough">Sliced breads (5)</option><option value="asian-breads">Asian breads (12)</option><option value="buns">Buns (4)</option><option value="croissants">Croissants (6)</option><option value="cinnamon-roll">Cinnamon rolls (3)</option><option value="tea-cake">Tea cakes (5)</option><option value="cookie">Cookies (5)</option></select>
-          </label>
+          <div class="cat-category-select">
+            <span id="catalogue-category-label">Category</span>
+            <div class="cat-category-picker" data-catalogue-category>
+              <button class="cat-category-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="catalogue-category-menu" aria-labelledby="catalogue-category-label catalogue-category-selection">
+                <span id="catalogue-category-selection">All categories (64)</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              </button>
+              <div class="cat-category-menu" id="catalogue-category-menu" role="listbox" aria-labelledby="catalogue-category-label" hidden>
+                <button type="button" role="option" tabindex="-1" aria-selected="true" data-category-option="all">All categories (64)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="sourdough-loaf">Loaves (17)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="sourdough-baguette">Baguettes (4)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="sourdough-ciabatta">Ciabattas (3)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="sliced-sourdough">Sliced breads (5)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="asian-breads">Asian breads (12)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="buns">Buns (4)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="croissants">Croissants (6)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="cinnamon-roll">Cinnamon rolls (3)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="tea-cake">Tea cakes (5)</button>
+                <button type="button" role="option" tabindex="-1" aria-selected="false" data-category-option="cookie">Cookies (5)</button>
+              </div>
+            </div>
+          </div>
           <div class="cat-feedback">
             <p class="cat-count" role="status" data-catalogue-count></p>
             <button type="button" class="text-button" data-catalogue-reset disabled>Clear filters</button>
@@ -1164,7 +1182,7 @@
     </div>
   </footer>
   <a class="site-help" href="https://wa.me/971529231755" target="_blank" rel="noopener noreferrer" aria-label="Help on WhatsApp (opens in a new tab)">
-    <img src="/assets/img/icon-whatsapp.webp" alt="" width="20" height="20">
+    <img src="/assets/img/icon-whatsapp.webp" alt="" width="24" height="24">
     <span>Help</span>
   </a>
   <!-- /build:footer -->

@@ -180,7 +180,7 @@ def footer():
     </div>
   </footer>
   <a class="site-help" href="https://wa.me/971529231755" target="_blank" rel="noopener noreferrer" aria-label="Help on WhatsApp (opens in a new tab)">
-    <img src="/assets/img/icon-whatsapp.webp" alt="" width="20" height="20">
+    <img src="/assets/img/icon-whatsapp.webp" alt="" width="24" height="24">
     <span>Help</span>
   </a>"""
 
@@ -241,8 +241,12 @@ def product_photos(p):
 def catalogue_block(data):
     cats = categories(data)
     total = sum(len(c["products"]) for c in cats)
-    options = [f'<option value="all">All categories ({total})</option>']
-    options += [f'<option value="{c["id"]}">{e(c["label"])} ({len(c["products"])})</option>' for c in cats]
+    labels = [("all", f"All categories ({total})")]
+    labels.extend((c["id"], f"{c['label']} ({len(c['products'])})") for c in cats)
+    options = "\n".join(
+        f'              <button type="button" role="option" tabindex="-1" aria-selected="{str(value == "all").lower()}" data-category-option="{value}">{e(label)}</button>'
+        for value, label in labels
+    )
     sections = []
     for group in data["groups"]:
         cat_html = []
@@ -292,10 +296,18 @@ def catalogue_block(data):
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="1.5"/></svg>
           <input type="search" placeholder="Search" data-catalogue-search autocomplete="off">
         </label>
-        <label class="cat-category-select">
-          <span>Category</span>
-          <select data-catalogue-category>{"".join(options)}</select>
-        </label>
+        <div class="cat-category-select">
+          <span id="catalogue-category-label">Category</span>
+          <div class="cat-category-picker" data-catalogue-category>
+            <button class="cat-category-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="catalogue-category-menu" aria-labelledby="catalogue-category-label catalogue-category-selection">
+              <span id="catalogue-category-selection">{labels[0][1]}</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            </button>
+            <div class="cat-category-menu" id="catalogue-category-menu" role="listbox" aria-labelledby="catalogue-category-label" hidden>
+{options}
+            </div>
+          </div>
+        </div>
         <div class="cat-feedback">
           <p class="cat-count" role="status" data-catalogue-count></p>
           <button type="button" class="text-button" data-catalogue-reset disabled>Clear filters</button>
@@ -342,14 +354,20 @@ def catalogue_block(data):
 
 def categories_block(data):
     cards = []
-    for i, c in enumerate(categories(data)):
+    for c in categories(data):
         cover = next((p for p in c["products"] if p["has_photo"]), None)
         img = product_img(cover, "(max-width: 700px) 60vw, 280px") if cover else ""
         n = len(c["products"])
         cards.append(f"""\
-        <a class="cat-card" href="/catalogue#{c['id']}" style="--i: {i}">
-          <span class="cat-card-media">{img}</span>
-          <span class="cat-card-label"><span>{e(c['label'])}</span><small>{n} product{'s' if n != 1 else ''}</small></span>
+        <a class="cat-card" href="/catalogue#{c['id']}">
+          <span class="cat-card-media" aria-hidden="true">{img}</span>
+          <span class="cat-card-body">
+            <span class="cat-card-label">
+              <span class="cat-card-name">{e(c['label'])}</span>
+              <small class="cat-card-count">{n} product{'s' if n != 1 else ''}</small>
+            </span>
+            <span class="view-control cat-card-go" aria-hidden="true">{ARROW_RIGHT}</span>
+          </span>
         </a>""")
     return f"""\
       <div class="rail" data-rail>
@@ -394,11 +412,10 @@ def range_block(products, variant="full"):
     if variant == "teaser":
         return '      <div class="loaf-tiles">\n' + "\n".join(items) + "\n      </div>"
     r = data["range"]
-    words = r["heading"].split()  # "The SOURDOUGH Range"
+    words = r["heading"].split()
     return f"""\
     <header class="page-hero wrap">
-      <p class="eyebrow" data-reveal="fade">{e(data['products'][0]['specs'][0])}</p>
-      <h1 class="display" data-split>{e(" ".join(words[:-1]))}<br><span class="accent">{e(words[-1])}</span></h1>
+      <h1 class="display" data-split>{e(" ".join(words[:-1]))} <br><span class="accent">{e(words[-1])}</span></h1>
       <p class="lead" data-reveal="fade">{e(r['intro'])}</p>
       <div class="actions"><a class="btn btn--solid" href="#sourdough-loaves">Explore the loaves</a></div>
     </header>
@@ -445,6 +462,10 @@ def fill_blocks(text, products, catalogue, page):
         args = (arg or "").split()
         if name == "head":
             body = HEAD
+        elif name == "introhead":
+            body = (TEMPLATE.parent / "home-intro-head.html").read_text(encoding="utf-8").rstrip()
+        elif name == "intro":
+            body = (TEMPLATE.parent / "home-intro.html").read_text(encoding="utf-8").rstrip()
         elif name == "header":
             body = header(*args)
         elif name == "footer":
@@ -547,7 +568,10 @@ OUTLINE = ROOT / "reference" / "live-site-outline.json"
 REMOVED_LIVE_COPY = {
     "/": {"catering", "(coming soon)", "honesty counter"},
     "/about": {"honesty counter", "our store", "we have honesty counter", "talk to matthew?"},
-    "/sourdough": {"catering", "honesty counter"},
+    "/sourdough": {
+        "catering", "honesty counter",
+        "plus seasonal ltos - cinnamon, zaatar, baklava etc. consistent whole loaf size designed for daily repeat purchase and freshness...",
+    },
     "/contact": {"catering", "honesty counter"},
     "/classic-loaf": {"product dimension: 12 x 12cm"},
     "/mediterranean-loaf": {"product dimension: 12 x 12cm"},

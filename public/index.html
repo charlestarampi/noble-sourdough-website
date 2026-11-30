@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="home-page">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,17 +7,198 @@
   <meta property="og:title" content="Noble Sourdough | Better Bread Everyday">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://noblesourdough.com/">
+  <!-- build:introhead -->
+  <style>
+    #home-intro { display: none; }
+    .home-page { scrollbar-gutter: stable; }
+    .home-intro-active { overflow: hidden; }
+    .home-intro-active:not(.home-intro-ready) #home-content { visibility: hidden; }
+
+    .home-intro-active #home-intro {
+      --intro-frame-width: min(100vw, 54rem, 155svh);
+      position: fixed; inset: 0; z-index: 100;
+      display: grid; place-items: center; overflow: hidden; isolation: isolate; background: var(--noble-blue, #2c4497);
+    }
+    .intro-video {
+      width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; object-fit: contain;
+      /* Screen makes the video’s black matte transparent over Noble Blue. */
+      mix-blend-mode: screen;
+    }
+    /* The artwork fills 59% of the video frame and 85% of the SVG viewBox. */
+    .intro-lockup { display: none; width: calc(var(--intro-frame-width) * 0.7); height: auto; }
+    .home-intro-static .intro-video { display: none; }
+    .home-intro-static .intro-lockup { display: block; }
+
+    /* Start the homepage's existing entrance during the dissolve. */
+    .home-intro-active:not(.home-intro-exiting) .hero [data-reveal].is-in,
+    .home-intro-active:not(.home-intro-exiting) .site-help::after { animation: none; }
+    .home-intro-active:not(.home-intro-exiting) .hero-badge svg { animation-play-state: paused; }
+
+    .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 460ms cubic-bezier(0.42, 0, 0.25, 1) both; }
+    .home-intro-exiting .intro-video, .home-intro-exiting .intro-lockup { animation: intro-art-out 320ms ease-in-out both; }
+
+    @keyframes intro-exit { to { opacity: 0; visibility: hidden; } }
+    @keyframes intro-art-out { to { opacity: 0; transform: translateY(-8px) scale(0.97); } }
+    @media (prefers-reduced-motion: reduce) {
+      .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 100ms ease-out both !important; }
+      .home-intro-exiting .intro-lockup { animation: none !important; }
+    }
+  </style>
+  <script>
+    (() => {
+      const navigation = performance.getEntriesByType("navigation")[0];
+      if (location.pathname !== "/" || location.hash || (navigation && navigation.type !== "navigate") ||
+          document.referrer.startsWith(location.origin + "/") || !("inert" in HTMLElement.prototype)) return;
+
+      try {
+        const seen = "noble-home-intro-v1";
+        if (sessionStorage.getItem(seen)) return;
+        sessionStorage.setItem(seen, "1");
+      } catch {
+        return;
+      }
+
+      const root = document.documentElement;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const lifecycle = new AbortController();
+      const options = { signal: lifecycle.signal };
+      let content, video, startTimer, holdTimer;
+      let finished = false;
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(failSafe);
+        clearTimeout(startTimer);
+        clearTimeout(holdTimer);
+        lifecycle.abort();
+        video?.pause();
+        root.classList.remove("home-intro-active", "home-intro-ready", "home-intro-exiting", "home-intro-static");
+        if (content) content.inert = false;
+        document.getElementById("home-intro")?.remove();
+      };
+
+      const exit = () => {
+        if (finished || root.classList.contains("home-intro-exiting")) return;
+        video?.pause();
+        root.classList.add("home-intro-exiting");
+      };
+      const showStatic = () => {
+        if (finished || root.classList.contains("home-intro-static") || root.classList.contains("home-intro-exiting")) return;
+        clearTimeout(startTimer);
+        video?.pause();
+        root.classList.add("home-intro-static");
+        holdTimer = setTimeout(exit, 120);
+      };
+
+      // The homepage remains available if playback starts late or stalls.
+      const failSafe = setTimeout(finish, reduce ? 400 : 7000);
+      document.addEventListener("DOMContentLoaded", () => {
+        if (finished) {
+          document.getElementById("home-intro")?.remove();
+          return;
+        }
+        content = document.getElementById("home-content");
+        content.inert = true;
+        root.classList.add("home-intro-ready");
+        if (reduce) {
+          showStatic();
+          return;
+        }
+
+        video = document.querySelector("#home-intro .intro-video");
+        video.addEventListener("playing", () => clearTimeout(startTimer), options);
+        // The lockup is complete at 3 seconds. Keep a short hold before revealing the page.
+        video.addEventListener("timeupdate", () => {
+          if (video.currentTime >= 3.6) exit();
+        }, options);
+        video.addEventListener("ended", exit, options);
+        video.addEventListener("error", showStatic, options);
+        startTimer = setTimeout(showStatic, 1300);
+        video.muted = true;
+        video.src = video.dataset.src;
+        video.play().catch(showStatic);
+      }, { once: true });
+
+      document.addEventListener("animationend", (event) => {
+        if (event.target.id === "home-intro" && event.animationName === "intro-exit") finish();
+      }, options);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") finish();
+      }, options);
+      addEventListener("pagehide", finish, options);
+      root.classList.add("home-intro-active");
+    })();
+  </script>
+  <!-- /build:introhead -->
   <!-- build:head -->
   <meta name="theme-color" content="#FCF5E6">
   <link rel="icon" href="/assets/img/favicon.png">
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css?v=29b79c2f4bda">
-  <script src="/assets/js/site.js?v=f130f126f135" defer></script>
+  <link rel="stylesheet" href="/assets/css/site.css?v=c15b329932ca">
+  <script src="/assets/js/site.js?v=3ee72f554ac0" defer></script>
   <!-- /build:head -->
 </head>
 <body>
+  <!-- build:intro -->
+  <div id="home-intro" aria-hidden="true">
+    <video class="intro-video" data-src="/assets/video/noble-sourdough-logo-animation.mp4" width="1920" height="1080" preload="none" muted playsinline disablepictureinpicture></video>
+    <svg viewBox="0 0 1366 768" xmlns="http://www.w3.org/2000/svg" class="intro-lockup" fill="#fcf5e6">
+        <g>
+          <path d="M346.37,618.81c-19.91,5.61-45.59,3.35-62.22-9.96-4.08-3.26-6.85-7.18-9.04-12.24-2.58,6.07-6.5,10.75-11.88,14.29-16.31,10.78-40.13,13.5-58.67,8.1-16.03-4.67-31.74-17.69-37.06-33.99,11.8,10.87,25.79,14.72,40.34,6.66,4.09-2.36,7.65-5.35,10.98-8.83,9.73-10.17,23.19-14.41,37.22-12.26,7.45,1.13,14.17,4.19,18.99,10.24,6.47-7.88,16.37-10.63,25.84-10.74,11.26-.13,21.48,3.85,29.38,11.84,1.86,1.88,3.61,3.72,5.72,5.42,13.88,12.69,33.11,10.95,46.08-2.26C378.04,601.08,361.44,614.57,346.37,618.81Z" />
+          <path d="M406.9,394.23c15.25,3.21,39.73,7.85,50.36,18.15,3.76,3.64,3.76,8.84-.19,12.43-5.33,4.86-11.84,7.87-18.94,10.21-19.99,6.57-40.09,10.24-61.14,12.81-69.89,8.5-150.95,8.18-220.13-4.42-11.36-2.07-55.66-11.22-54.46-25.77,1.11-13.27,42.1-21.91,53.52-23.55-5.25,8.8-7.68,19.19,1.07,25.27,15.52,10.78,52.84,15.84,72.27,17.46,32.61,2.71,64.49,2.87,97.05.55,20.68-1.48,60.81-6.43,77.93-17.02C414.7,413.87,411.14,403.72,406.9,394.23Z" />
+          <path d="M387.53,498.08c-.7-3-3.14-4.59-5.93-4.33-1.3.11-2.56.59-3.53,1.43-9.33-19.07-30.68-26.97-49.93-18.72-10.99,4.71-18.62,14.78-20.97,25.34-2.75,12.34.48,24.77,8.81,33.61,11.65,12.37,29.57,15.79,44.84,8.1,13.9-7.02,22.39-22.1,20.37-38.43.92.04,1.86-.12,2.72-.47C387.06,503.31,388.08,500.43,387.53,498.08ZM366.77,530.89c-12.28,13.75-33.94,13.7-46.44-.68-12.27-14.11-9-35.77,7.01-45.71,10.36-6.43,22.87-6.61,33.45.42C376.82,495.56,379.17,516.99,366.77,530.89ZM383.62,501.56c-1.35.74-3.52.51-4.09-.42-.91-1.49-.52-3.85,1.18-4.5,1.51-.58,3.34.11,4.07,1.58C385.27,499.22,384.58,501.04,383.62,501.56Z" />
+          <path d="M460.96,427.56c-1.11,21.43-85.24,31.79-101.85,33.41-50.55,4.96-100.98,5.33-151.63.29-17-1.69-105.13-11.52-106.23-34.01,15.18,18.55,81.19,26.75,105.62,29.21,53.96,5.44,107.83,4.79,161.73-1.46C389.24,452.62,447.64,444.05,460.96,427.56Z" />
+          <path d="M360.7,496.61c-9.78-9.22-15.89-5-19.63-8.12-2.21-1.83,12.07-5.01,19.18,4.1C361.23,493.84,362.56,495.45,360.7,496.61Z" />
+          <path d="M346.8,532.49c-6.25,4.46-15.22,1.63-19.56-4.69C333.67,530.4,339.25,531.59,346.8,532.49Z" />
+          <path d="M398.32,392.72c-.26,6.28-18.98,11.41-24.26,12.61-43.07,9.75-101.15,10.43-145.08,6.31-12.03-1.13-61.99-6.21-66.35-18.58l-3.02-68.28-7.12-105.85c-.62-9.27,0-18.05,3.18-26.53,10.17-27.02,45.59-37.44,72.08-33.66-23.84,17.66-32.4,49.15-16.13,74.86-.1-8.43-.85-15.86-.18-23.76,1.82-21.61,13.71-40.41,32.3-51.58,21.88-13.27,50.24-15.25,74.34-7.16-8.19,2.87-15.12,6.22-21.18,11.96-18.06,17.08-24.1,43.98-14.13,67.27.61-12.59,1.65-23.71,6.07-34.78,5.27-13.18,13.75-24.24,26.05-31.4,19.71-11.17,49.63-10.04,65.38,7.87-22.55,1.1-37.35,24.96-32.85,45.42,2.23-9.85,5-18.77,11.23-26.08s14.45-12.35,24.18-12.89c10.09-.83,18.68,4.69,22.35,14.18,3.19,8.23,4.09,17.05,3.3,26.3-3.48,40.71-6.25,81-7.97,121.86L398.32,392.72Z" />
+          <g>
+            <path d="M411.68,540.26c-3.56,22.36,2.18,44.64,27.46,48.1-12.24,1.5-23.85-5.52-29.67-16.77-5.04-9.75-5.06-20.89-2.55-31.64C408.61,539.79,410.41,539.92,411.68,540.26Z" />
+            <path d="M408.66,524.35c-.15-12.41-6.11-23.48-19.05-23.69-.27-.6-.5-2.4-.47-3.36,4.39-1.36,8.88-.3,12.78,2.21,8.24,5.28,12.33,15.5,10.22,25.08C411.15,524.69,409.67,524.57,408.66,524.35Z" />
+            <path d="M416.01,533.09c-.75,4.14-3.61,5.57-6.89,5.27-3.08-.28-5.55-2.79-5.37-6.35.15-2.93,2.66-5.93,6.26-5.69,1.6.1,3.61.66,4.45,1.56C415.56,529.03,416.33,531.3,416.01,533.09ZM410.33,528.93l-1.34.18c-1.97.39-2.66,2.33-2.31,3.96.24,1.07,1.91,2.35,3.41,2.41,1.12.04,2.63-1.33,3.15-2.81.36-1.05-.68-3.08-1.6-3.22L410.33,528.93Z" />
+          </g>
+        </g>
+        <g>
+          <g>
+            <g>
+              <path d="M564.68,431.45l5.3-151.16h2.54l106.49,128.72h1.27l-4.66-125.75h14.4l-5.3,151.16h-2.54l-106.49-128.72h-1.27l4.66,125.75H564.68Z" />
+              <path d="M692.02,441.98h-13.4l-95.88-115.9,4.19,112.93h-30.08l5.83-166.28h13.39l95.89,115.9-4.19-112.94h30.08L692.02,441.98ZM677.23,416.57l.53.64.02-.64H677.23ZM576.92,298.14h.55l-.53-.64L576.92,298.14Z" />
+            </g>
+            <g>
+              <path d="M739.77,357.35q0-16.3,5.82-30.38t16.3-24.56,24.56-16.3,30.38-5.82,30.38,5.82,24.56,16.3,16.3,24.56,5.82,30.38-5.82,30.38-16.3,24.56-24.56,16.3-30.38,5.83-30.38-5.83-24.56-16.3-16.3-24.56T739.77,357.35ZM755.86,357.35q0,21.6,7.62,37.79,7.62,16.2,21.38,25.2,13.76,9,31.97,8.99,18.21,0,31.97-8.99,13.76-9,21.38-25.3,7.62-16.3,7.62-37.69,0-21.38-7.62-37.57-7.62-16.2-21.38-25.3-13.76-9.1-31.97-9.11-18.21,0-31.86,9-13.66,9-21.38,25.19Q755.86,335.76,755.86,357.35Z" />
+              <path d="M816.83,441.98c-11.81,0-23-2.15-33.27-6.4-10.26-4.24-19.35-10.28-27.01-17.94-7.67-7.67-13.71-16.76-17.95-27.02-4.24-10.25-6.39-21.45-6.39-33.27s2.15-23.01,6.39-33.27c4.25-10.26,10.28-19.35,17.95-27.01,7.65-7.66,16.74-13.7,27.01-17.94,10.27-4.25,21.46-6.4,33.27-6.4s23,2.15,33.27,6.39c10.27,4.26,19.36,10.29,27.02,17.95,7.65,7.65,13.69,16.74,17.94,27.01,4.24,10.27,6.39,21.47,6.39,33.27s-2.15,23.01-6.39,33.27c-4.25,10.27-10.29,19.36-17.94,27.02-7.66,7.66-16.75,13.7-27.02,17.94C839.83,439.83,828.64,441.98,816.83,441.98ZM816.83,292.93c-10.72,0-19.79,2.54-27.7,7.75-7.9,5.21-14.2,12.66-18.72,22.14-4.64,9.72-6.99,21.34-6.99,34.53s2.32,24.84,6.9,34.58c4.52,9.59,10.63,16.82,18.68,22.08,7.99,5.22,17.09,7.76,27.83,7.76s19.84-2.54,27.83-7.76c8.05-5.26,14.16-12.52,18.67-22.17,4.59-9.81,6.91-21.41,6.91-34.49s-2.32-24.62-6.9-34.35c-4.52-9.61-10.64-16.88-18.71-22.22C836.64,295.5,827.55,292.93,816.83,292.93ZM883.49,336.72c1.25,6.49,1.87,13.39,1.87,20.63s-.62,14.1-1.86,20.6c1.88-6.49,2.83-13.39,2.83-20.6S885.38,343.22,883.49,336.72ZM750.16,336.76c-1.88,6.49-2.83,13.39-2.83,20.59s.93,13.95,2.77,20.37c-1.2-6.41-1.8-13.21-1.8-20.37S748.92,343.24,750.16,336.76Z" />
+            </g>
+            <g>
+              <path d="M946.82,431.45v-148.19h29.43q22.86,0,35.57,9.52t12.7,26.47q0,12.49-7.41,21.27-7.41,8.79-20.75,11.96v1.27q18.21,2.34,28.48,12.6,10.27,10.27,10.27,25.94,0,18.41-14.19,28.79-14.19,10.37-39.8,10.37H946.82ZM976.46,288.34h-15.24v63.51h15.03q33.45,0,33.45-31.76Q1009.7,288.34,976.46,288.34ZM981.12,356.93h-19.9v69.44h19.9q38.74,0,38.74-34.72Q1019.86,356.93,981.12,356.93Z" />
+              <path d="M981.12,439.01h-41.86v-163.32h36.99c16.84,0,30.34,3.72,40.1,11.04,10.44,7.83,15.73,18.77,15.73,32.52,0,10.12-3.09,18.92-9.19,26.15q-2.87,3.4-6.46,6.12,7.9,3.65,13.75,9.48c8.29,8.29,12.49,18.81,12.49,31.29,0,14.77-5.82,26.51-17.29,34.89C1014.65,435.03,999.76,439.01,981.12,439.01ZM968.78,418.81h12.34c27.64,0,31.18-14.51,31.18-27.16s-3.54-27.16-31.18-27.16h-12.34V418.81ZM1027.34,388.33q.08,1.63.08,3.32,0,3.17-.29,6.12.42-2.61.41-5.48Q1027.54,390.24,1027.34,388.33ZM968.78,344.29h7.47c18.15,0,25.89-7.24,25.89-24.2s-7.68-24.19-25.68-24.19h-7.68V344.29Z" />
+            </g>
+            <g>
+              <path d="M1085.92,283.26h14.39v143.96q4.02,0,12.7-1.27l35.15-5.29v10.79h-62.24V283.26Z" />
+              <path d="M1155.72,439.01h-77.37v-163.32h29.52v143.33c1.19-.15,2.53-.33,4.05-.55l43.8-6.6V439.01Z" />
+            </g>
+            <g>
+              <path d="M1191.98,431.45v-148.19h64.57v10.37l-37.05-4.87q-9.74-1.27-13.12-1.27v64.57q2.75,0,13.12-.63l34.72-2.12v9.74l-34.72-2.12q-10.37-.63-13.12-.64v70.93q3.81,0,13.34-1.27l37.47-4.87v10.37H1191.98Z" />
+              <path d="M1264.75,439.01h-80.33v-163.32h79.69v26.56l-45.59-5.99c-1.76-.23-3.27-.42-4.58-.57v48.49c1.44-.08,3.12-.18,5.1-.3l42.75-2.61v25.81l-42.75-2.6c-1.98-.12-3.66-.22-5.1-.3v54.87c1.37-.16,2.95-.35,4.78-.6l46.03-5.98V439.01Z" />
+            </g>
+          </g>
+          <g>
+            <path d="M602.33,546.78l.5-5.08h.51q3.31,2.88,7.45,4.49t8.22,1.61q5.76,0,9.31-3.18,3.56-3.17,3.56-8.51,0-2.96-1.31-5.5-1.32-2.54-4.32-5.17-3.01-2.62-8.26-5.67-3.64-2.12-6.94-4.45-3.3-2.33-5.42-5.42-2.12-3.09-2.12-7.41,0-6.43,4.66-10.37,4.66-3.94,12.28-3.94,3.38,0,7.28.72,3.9.72,6.01,1.82l-.42,4.74h-.51q-4.82-5.25-12.36-5.25-5.42,0-8.72,2.76-3.31,2.75-3.31,7.41,0,3.47,1.82,5.97,1.82,2.5,4.7,4.48,2.88,2,6.19,3.86,3.81,2.2,7.41,4.66,3.59,2.45,5.92,5.88,2.33,3.43,2.33,8.6,0,4.74-2.2,8.34-2.2,3.6-6.22,5.63-4.03,2.03-9.36,2.03-3.39,0-7.96-.85Q606.48,548.14,602.33,546.78Z" />
+            <path d="M652.63,519.01q0-6.52,2.33-12.15t6.52-9.83,9.82-6.52,12.15-2.33,12.16,2.33,9.82,6.52,6.52,9.83,2.33,12.15-2.33,12.15-6.52,9.82-9.82,6.52-12.16,2.33-12.15-2.33-9.82-6.52-6.52-9.82T652.63,519.01ZM659.06,519.01q0,8.63,3.05,15.11,3.05,6.48,8.56,10.08,5.5,3.6,12.78,3.6,7.29,0,12.79-3.6,5.51-3.6,8.55-10.12,3.05-6.52,3.05-15.07,0-8.56-3.05-15.03-3.04-6.48-8.55-10.12-5.51-3.64-12.79-3.65-7.28,0-12.74,3.6-5.46,3.6-8.55,10.08Q659.06,510.37,659.06,519.01Z" />
+            <path d="M734.6,489.37h5.76v35.73q0,10.25,5.04,15.97t14.18,5.71q5.76,0,10.04-2.24,4.27-2.24,6.61-6.23,2.32-3.97,2.15-9.14l-1.44-39.8h5.76l-1.44,39.8q-.34,10.16-6.05,15.41-5.72,5.25-16.3,5.25-11.44,0-17.87-6.65-6.44-6.64-6.44-18.24V489.37Z" />
+            <path d="M806.42,489.37h11.34q8.98,0,13.93,3.77t4.96,10.54q0,5.25-3.09,8.72-3.1,3.48-8.94,4.66v.51q5.59,1.1,9.15,5.25,3.56,4.15,5.33,10.24,1.61,5.59,3.18,8.68,1.56,3.1,3.47,4.45,1.91,1.36,4.53,1.95v.51h-3.47q-3.73,0-6.14-1.36-2.41-1.35-4.11-4.57-1.69-3.22-3.22-8.89-2.45-8.72-6.52-12.37-4.06-3.64-9.9-3.64h-.51v-1.52h.51q13.63,0,13.63-12.54,0-12.36-12.79-12.36h-5.59v57.25h-5.75V489.37Z" />
+            <path d="M864.17,548.65v-59.28h18.63q9.82,0,17.11,3.72t11.34,10.38,4.07,15.54-4.07,15.54-11.34,10.37-17.11,3.73H864.17ZM882.8,491.4h-12.87v55.21h12.87q12.28,0,19.18-7.28,6.9-7.28,6.9-20.32,0-13.04-6.9-20.33Q895.08,491.4,882.8,491.4Z" />
+            <path d="M932.26,519.01q0-6.52,2.32-12.15t6.53-9.83,9.82-6.52,12.15-2.33,12.15,2.33,9.83,6.52,6.52,9.83,2.33,12.15-2.33,12.15-6.52,9.82-9.83,6.52-12.15,2.33-12.15-2.33-9.82-6.52-6.53-9.82T932.26,519.01ZM938.69,519.01q0,8.63,3.05,15.11,3.05,6.48,8.55,10.08,5.51,3.6,12.79,3.6,7.28,0,12.79-3.6,5.5-3.6,8.55-10.12,3.05-6.52,3.05-15.07,0-8.56-3.05-15.03-3.05-6.48-8.55-10.12-5.51-3.64-12.79-3.65-7.28,0-12.74,3.6-5.47,3.6-8.56,10.08Q938.69,510.37,938.69,519.01Z" />
+            <path d="M1014.23,489.37h5.76v35.73q0,10.25,5.04,15.97t14.18,5.71q5.76,0,10.04-2.24,4.27-2.24,6.6-6.23,2.33-3.97,2.16-9.14l-1.44-39.8h5.76l-1.44,39.8q-.34,10.16-6.05,15.41-5.72,5.25-16.31,5.25-11.43,0-17.86-6.65-6.44-6.64-6.44-18.24V489.37Z" />
+            <path d="M1115.6,520.53v-2.03h21.42v23.03q-3.89,3.9-9.52,6.1t-12.58,2.2q-7.11,0-13.13-2.33-6.01-2.32-10.5-6.52-4.49-4.19-6.98-9.78-2.5-5.59-2.5-12.19,0-6.61,2.5-12.2,2.49-5.59,6.98-9.78,4.49-4.19,10.5-6.52,6.02-2.33,13.13-2.33,3.05,0,6.65.43,3.6.42,6.9,1.14,3.3.72,5.59,1.73l-.43,4.75h-.5q-3.39-2.97-8.13-4.49-4.75-1.53-10.08-1.53-7.96,0-13.97,3.6-6.02,3.6-9.36,10.08-3.35,6.48-3.35,15.12,0,8.63,3.35,15.11,3.34,6.48,9.36,10.08,6.01,3.6,13.97,3.6,4.91,0,9.1-1.36,4.19-1.35,7.24-3.89v-22.02H1115.6Z" />
+            <path d="M1159.89,548.65v-59.28h5.75v27.44h35.57v-27.44h5.76v59.28h-5.76v-29.81h-35.57v29.81H1159.89Z" />
+          </g>
+        </g>
+      </svg>
+  </div>
+  <!-- /build:intro -->
+  <div id="home-content">
   <!-- build:header home -->
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" data-header data-theme="light">
@@ -74,12 +255,20 @@
     </section>
 
     <section class="wrap order-section" id="order" aria-labelledby="order-title">
-      <div class="section-head">
+      <div class="order-panel">
         <h2 class="title" id="order-title" data-split>Order here!</h2>
-      </div>
-      <div class="order">
-        <a href="https://www.kibsons.com/en/search/noble-sourdough"><img src="/assets/img/order-kibsons.webp" alt="" width="640" height="427" loading="lazy"><span>Shop on Kibsons</span><span aria-hidden="true">↗</span></a>
-        <a href="https://www.amazon.ae/tez/browse/search?qcbrand=sAuWWBROaG&amp;searchKeyword=noble"><img src="/assets/img/order-amazon.webp" alt="" width="640" height="427" loading="lazy"><span>Shop on Amazon.ae</span><span aria-hidden="true">↗</span></a>
+        <div class="order">
+          <a href="https://www.kibsons.com/en/search/noble-sourdough">
+            <span class="order-logo"><img src="/assets/img/order-kibsons.webp" alt="" width="640" height="427" loading="lazy"></span>
+            <span>Shop on Kibsons</span>
+            <span class="view-control order-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a href="https://www.amazon.ae/tez/browse/search?qcbrand=sAuWWBROaG&amp;searchKeyword=noble">
+            <span class="order-logo"><img src="/assets/img/order-amazon.webp" alt="" width="640" height="427" loading="lazy"></span>
+            <span>Shop on Amazon.ae</span>
+            <span class="view-control order-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -109,45 +298,105 @@
       <!-- build:categories -->
           <div class="rail" data-rail>
             <div class="rail-track">
-            <a class="cat-card" href="/catalogue#sourdough-loaf" style="--i: 0">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/sourdough-loaf--country-sm.webp" srcset="/assets/img/catalogue/sourdough-loaf--country-sm.webp 480w, /assets/img/catalogue/sourdough-loaf--country.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Country" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Loaves</span><small>17 products</small></span>
+            <a class="cat-card" href="/catalogue#sourdough-loaf">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/sourdough-loaf--country-sm.webp" srcset="/assets/img/catalogue/sourdough-loaf--country-sm.webp 480w, /assets/img/catalogue/sourdough-loaf--country.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Country" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Loaves</span>
+                  <small class="cat-card-count">17 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#sourdough-baguette" style="--i: 1">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/sourdough-baguette--traditional-baguette-sm.webp" srcset="/assets/img/catalogue/sourdough-baguette--traditional-baguette-sm.webp 480w, /assets/img/catalogue/sourdough-baguette--traditional-baguette.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Traditional Baguette" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Baguettes</span><small>4 products</small></span>
+            <a class="cat-card" href="/catalogue#sourdough-baguette">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/sourdough-baguette--traditional-baguette-sm.webp" srcset="/assets/img/catalogue/sourdough-baguette--traditional-baguette-sm.webp 480w, /assets/img/catalogue/sourdough-baguette--traditional-baguette.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Traditional Baguette" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Baguettes</span>
+                  <small class="cat-card-count">4 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#sourdough-ciabatta" style="--i: 2">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/sourdough-ciabatta--classic-2pcs-sm.webp" srcset="/assets/img/catalogue/sourdough-ciabatta--classic-2pcs-sm.webp 480w, /assets/img/catalogue/sourdough-ciabatta--classic-2pcs.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Classic 2pcs." width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Ciabattas</span><small>3 products</small></span>
+            <a class="cat-card" href="/catalogue#sourdough-ciabatta">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/sourdough-ciabatta--classic-2pcs-sm.webp" srcset="/assets/img/catalogue/sourdough-ciabatta--classic-2pcs-sm.webp 480w, /assets/img/catalogue/sourdough-ciabatta--classic-2pcs.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Classic 2pcs." width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Ciabattas</span>
+                  <small class="cat-card-count">3 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#sliced-sourdough" style="--i: 3">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/sliced-sourdough--classic-sm.webp" srcset="/assets/img/catalogue/sliced-sourdough--classic-sm.webp 480w, /assets/img/catalogue/sliced-sourdough--classic.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Classic" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Sliced breads</span><small>5 products</small></span>
+            <a class="cat-card" href="/catalogue#sliced-sourdough">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/sliced-sourdough--classic-sm.webp" srcset="/assets/img/catalogue/sliced-sourdough--classic-sm.webp 480w, /assets/img/catalogue/sliced-sourdough--classic.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Classic" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Sliced breads</span>
+                  <small class="cat-card-count">5 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#asian-breads" style="--i: 4">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/asian-breads--black-sesame-bread-roll-sm.webp" srcset="/assets/img/catalogue/asian-breads--black-sesame-bread-roll-sm.webp 480w, /assets/img/catalogue/asian-breads--black-sesame-bread-roll.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Black Sesame Bread Roll" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Asian breads</span><small>12 products</small></span>
+            <a class="cat-card" href="/catalogue#asian-breads">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/asian-breads--black-sesame-bread-roll-sm.webp" srcset="/assets/img/catalogue/asian-breads--black-sesame-bread-roll-sm.webp 480w, /assets/img/catalogue/asian-breads--black-sesame-bread-roll.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Black Sesame Bread Roll" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Asian breads</span>
+                  <small class="cat-card-count">12 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#buns" style="--i: 5">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/buns--brioche-30g-sm.webp" srcset="/assets/img/catalogue/buns--brioche-30g-sm.webp 480w, /assets/img/catalogue/buns--brioche-30g.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Brioche 30g" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Buns</span><small>4 products</small></span>
+            <a class="cat-card" href="/catalogue#buns">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/buns--brioche-30g-sm.webp" srcset="/assets/img/catalogue/buns--brioche-30g-sm.webp 480w, /assets/img/catalogue/buns--brioche-30g.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Brioche 30g" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Buns</span>
+                  <small class="cat-card-count">4 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#croissants" style="--i: 6">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/croissants--french-butter-sm.webp" srcset="/assets/img/catalogue/croissants--french-butter-sm.webp 480w, /assets/img/catalogue/croissants--french-butter.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="French Butter" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Croissants</span><small>6 products</small></span>
+            <a class="cat-card" href="/catalogue#croissants">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/croissants--french-butter-sm.webp" srcset="/assets/img/catalogue/croissants--french-butter-sm.webp 480w, /assets/img/catalogue/croissants--french-butter.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="French Butter" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Croissants</span>
+                  <small class="cat-card-count">6 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#cinnamon-roll" style="--i: 7">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/cinnamon-roll--pistachio-sm.webp" srcset="/assets/img/catalogue/cinnamon-roll--pistachio-sm.webp 480w, /assets/img/catalogue/cinnamon-roll--pistachio.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Pistachio" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Cinnamon rolls</span><small>3 products</small></span>
+            <a class="cat-card" href="/catalogue#cinnamon-roll">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/cinnamon-roll--pistachio-sm.webp" srcset="/assets/img/catalogue/cinnamon-roll--pistachio-sm.webp 480w, /assets/img/catalogue/cinnamon-roll--pistachio.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Pistachio" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Cinnamon rolls</span>
+                  <small class="cat-card-count">3 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#tea-cake" style="--i: 8">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/tea-cake--marble-sm.webp" srcset="/assets/img/catalogue/tea-cake--marble-sm.webp 480w, /assets/img/catalogue/tea-cake--marble.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Marble" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Tea cakes</span><small>5 products</small></span>
+            <a class="cat-card" href="/catalogue#tea-cake">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/tea-cake--marble-sm.webp" srcset="/assets/img/catalogue/tea-cake--marble-sm.webp 480w, /assets/img/catalogue/tea-cake--marble.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Marble" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Tea cakes</span>
+                  <small class="cat-card-count">5 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
-            <a class="cat-card" href="/catalogue#cookie" style="--i: 9">
-              <span class="cat-card-media"><img src="/assets/img/catalogue/cookie--red-velvet-sm.webp" srcset="/assets/img/catalogue/cookie--red-velvet-sm.webp 480w, /assets/img/catalogue/cookie--red-velvet.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Red Velvet" width="900" height="900" loading="lazy" decoding="async"></span>
-              <span class="cat-card-label"><span>Cookies</span><small>5 products</small></span>
+            <a class="cat-card" href="/catalogue#cookie">
+              <span class="cat-card-media" aria-hidden="true"><img src="/assets/img/catalogue/cookie--red-velvet-sm.webp" srcset="/assets/img/catalogue/cookie--red-velvet-sm.webp 480w, /assets/img/catalogue/cookie--red-velvet.webp 900w" sizes="(max-width: 700px) 60vw, 280px" alt="Red Velvet" width="900" height="900" loading="lazy" decoding="async"></span>
+              <span class="cat-card-body">
+                <span class="cat-card-label">
+                  <span class="cat-card-name">Cookies</span>
+                  <small class="cat-card-count">5 products</small>
+                </span>
+                <span class="view-control cat-card-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
+              </span>
             </a>
             </div>
             <div class="rail-controls">
@@ -294,9 +543,10 @@
     </div>
   </footer>
   <a class="site-help" href="https://wa.me/971529231755" target="_blank" rel="noopener noreferrer" aria-label="Help on WhatsApp (opens in a new tab)">
-    <img src="/assets/img/icon-whatsapp.webp" alt="" width="20" height="20">
+    <img src="/assets/img/icon-whatsapp.webp" alt="" width="24" height="24">
     <span>Help</span>
   </a>
   <!-- /build:footer -->
+  </div>
 </body>
 </html>

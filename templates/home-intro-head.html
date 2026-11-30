@@ -1,0 +1,122 @@
+  <style>
+    #home-intro { display: none; }
+    .home-page { scrollbar-gutter: stable; }
+    .home-intro-active { overflow: hidden; }
+    .home-intro-active:not(.home-intro-ready) #home-content { visibility: hidden; }
+
+    .home-intro-active #home-intro {
+      --intro-frame-width: min(100vw, 54rem, 155svh);
+      position: fixed; inset: 0; z-index: 100;
+      display: grid; place-items: center; overflow: hidden; isolation: isolate; background: var(--noble-blue, #2c4497);
+    }
+    .intro-video {
+      width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; object-fit: contain;
+      /* Screen makes the video’s black matte transparent over Noble Blue. */
+      mix-blend-mode: screen;
+    }
+    /* The artwork fills 59% of the video frame and 85% of the SVG viewBox. */
+    .intro-lockup { display: none; width: calc(var(--intro-frame-width) * 0.7); height: auto; }
+    .home-intro-static .intro-video { display: none; }
+    .home-intro-static .intro-lockup { display: block; }
+
+    /* Start the homepage's existing entrance during the dissolve. */
+    .home-intro-active:not(.home-intro-exiting) .hero [data-reveal].is-in,
+    .home-intro-active:not(.home-intro-exiting) .site-help::after { animation: none; }
+    .home-intro-active:not(.home-intro-exiting) .hero-badge svg { animation-play-state: paused; }
+
+    .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 460ms cubic-bezier(0.42, 0, 0.25, 1) both; }
+    .home-intro-exiting .intro-video, .home-intro-exiting .intro-lockup { animation: intro-art-out 320ms ease-in-out both; }
+
+    @keyframes intro-exit { to { opacity: 0; visibility: hidden; } }
+    @keyframes intro-art-out { to { opacity: 0; transform: translateY(-8px) scale(0.97); } }
+    @media (prefers-reduced-motion: reduce) {
+      .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 100ms ease-out both !important; }
+      .home-intro-exiting .intro-lockup { animation: none !important; }
+    }
+  </style>
+  <script>
+    (() => {
+      const navigation = performance.getEntriesByType("navigation")[0];
+      if (location.pathname !== "/" || location.hash || (navigation && navigation.type !== "navigate") ||
+          document.referrer.startsWith(location.origin + "/") || !("inert" in HTMLElement.prototype)) return;
+
+      try {
+        const seen = "noble-home-intro-v1";
+        if (sessionStorage.getItem(seen)) return;
+        sessionStorage.setItem(seen, "1");
+      } catch {
+        return;
+      }
+
+      const root = document.documentElement;
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const lifecycle = new AbortController();
+      const options = { signal: lifecycle.signal };
+      let content, video, startTimer, holdTimer;
+      let finished = false;
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(failSafe);
+        clearTimeout(startTimer);
+        clearTimeout(holdTimer);
+        lifecycle.abort();
+        video?.pause();
+        root.classList.remove("home-intro-active", "home-intro-ready", "home-intro-exiting", "home-intro-static");
+        if (content) content.inert = false;
+        document.getElementById("home-intro")?.remove();
+      };
+
+      const exit = () => {
+        if (finished || root.classList.contains("home-intro-exiting")) return;
+        video?.pause();
+        root.classList.add("home-intro-exiting");
+      };
+      const showStatic = () => {
+        if (finished || root.classList.contains("home-intro-static") || root.classList.contains("home-intro-exiting")) return;
+        clearTimeout(startTimer);
+        video?.pause();
+        root.classList.add("home-intro-static");
+        holdTimer = setTimeout(exit, 120);
+      };
+
+      // The homepage remains available if playback starts late or stalls.
+      const failSafe = setTimeout(finish, reduce ? 400 : 7000);
+      document.addEventListener("DOMContentLoaded", () => {
+        if (finished) {
+          document.getElementById("home-intro")?.remove();
+          return;
+        }
+        content = document.getElementById("home-content");
+        content.inert = true;
+        root.classList.add("home-intro-ready");
+        if (reduce) {
+          showStatic();
+          return;
+        }
+
+        video = document.querySelector("#home-intro .intro-video");
+        video.addEventListener("playing", () => clearTimeout(startTimer), options);
+        // The lockup is complete at 3 seconds. Keep a short hold before revealing the page.
+        video.addEventListener("timeupdate", () => {
+          if (video.currentTime >= 3.6) exit();
+        }, options);
+        video.addEventListener("ended", exit, options);
+        video.addEventListener("error", showStatic, options);
+        startTimer = setTimeout(showStatic, 1300);
+        video.muted = true;
+        video.src = video.dataset.src;
+        video.play().catch(showStatic);
+      }, { once: true });
+
+      document.addEventListener("animationend", (event) => {
+        if (event.target.id === "home-intro" && event.animationName === "intro-exit") finish();
+      }, options);
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") finish();
+      }, options);
+      addEventListener("pagehide", finish, options);
+      root.classList.add("home-intro-active");
+    })();
+  </script>
