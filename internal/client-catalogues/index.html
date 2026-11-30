@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Noble Sourdough Product Profile</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="packaging.css">
+  <script src="dashboard-intro.js"></script>
+  <script src="packaging.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body data-profile-history="">
+  <div id="dashboard-intro" aria-hidden="true">
+    <video class="dashboard-intro-video" data-src="assets/noble-sourdough-logo-animation.mp4" width="1920" height="1080" preload="none" muted playsinline disablepictureinpicture></video>
+    <img class="dashboard-intro-lockup" data-src="assets/noble-sourdough-logo-horizontal-cream.webp" width="720" height="291" alt="">
+  </div>
+  <a class="skip" href="#main">Skip to catalogue</a>
+  <div class="workspace sidebar-collapsed">
+    <aside class="sidebar">
+      <div class="brand"><img src="assets/noble-icon-cream.webp" alt="Noble Sourdough" width="76" height="76"></div>
+      <nav id="catalogue-nav" aria-label="Client catalogues" class="range-nav">
+        <header class="client-menu-header">
+          <button id="client-sidebar-back" class="client-menu-back" type="button" aria-label="Back to client catalogues" hidden></button>
+          <h2 id="client-sidebar-title">Client catalogues</h2>
+        </header>
+        <div id="client-list" class="client-menu-options"></div>
+        <div id="client-sidebar-catalogues" class="client-menu-options client-menu-catalogues" role="group" aria-labelledby="client-sidebar-title" hidden></div>
+      </nav>
+      <div class="sidebar-foot">Noble Sourdough <span>Internal preview</span></div>
+    </aside>
+
+    <main id="main" tabindex="-1">
+      <header class="page-header">
+        <div class="page-header-title">
+          <button id="sidebar-toggle" class="button sidebar-toggle" type="button" aria-expanded="false" aria-controls="catalogue-nav" aria-label="Show client catalogues" title="Show client catalogues">
+            <span class="sidebar-icon" aria-hidden="true"></span>
+          </button>
+          <img class="header-brand-mark" src="/favicon.png" alt="" width="32" height="32">
+          <div class="page-header-label">
+            <p>PRODUCT PROFILE</p>
+            <span class="page-header-mode">Admin Mode</span>
+          </div>
+        </div>
+        <div class="header-tools">
+          <details id="mobile-account" class="profile-menu" hidden>
+            <summary>Account</summary>
+          </details>
+        </div>
+        <span>Local preview</span>
+        <nav class="profile-sections" aria-label="Product Profile sections">
+          <a href="#overview" id="profile-clients" aria-current="page">Clients</a>
+          <button type="button" id="profile-products" aria-controls="catalogue-content" disabled>Products</button>
+          <a href="#packaging" id="profile-packaging">Packaging Guide</a>
+          <a href="#suppliers" id="profile-suppliers">Suppliers</a>
+        </nav>
+      </header>
+      <section id="client-overview" class="content client-overview" aria-labelledby="client-overview-title">
+        <div class="section-head">
+          <div>
+            <h1 id="client-overview-title" tabindex="-1">All clients</h1>
+            <p id="client-overview-count" role="status"></p>
+          </div>
+          <label class="search" id="client-directory-search" hidden>
+            <span aria-hidden="true" class="search-icon"></span>
+            <span class="sr-only">Search clients or catalogues</span>
+            <input id="client-search" type="search" placeholder="Search clients or catalogues" aria-controls="client-directory">
+          </label>
+        </div>
+        <div id="client-overview-loading" class="catalogue-loader" role="status">
+          <span class="catalogue-loader-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </span>
+          <span>Loading client catalogues…</span>
+          <span class="catalogue-loader-track" aria-hidden="true"></span>
+        </div>
+        <button id="retry-overview" type="button" class="button" hidden>Retry</button>
+        <ul id="client-directory" class="client-directory"></ul>
+      </section>
+      <section id="packaging-guide" class="content packaging-guide" aria-labelledby="packaging-guide-title" hidden>
+        <div class="packaging-heading">
+          <h1 id="packaging-guide-title" tabindex="-1">Packaging Guide</h1>
+          <button type="button" class="button packaging-primary" id="packaging-add" hidden>Add packaging</button>
+        </div>
+        <div class="packaging-filters">
+          <label>Search packaging<input id="packaging-search" type="search" placeholder="Name, SKU or raw material"></label>
+          <label>Brand<select id="packaging-brand"><option value="">All brands</option></select></label>
+          <label>Type<select id="packaging-kind"><option value="">All types</option></select></label>
+          <label>Review status<select id="packaging-review"><option value="">All records</option><option value="review">Needs review</option></select></label>
+          <label id="packaging-supplier-filter" hidden>Supplier<select id="packaging-supplier"><option value="">All suppliers</option></select></label>
+        </div>
+        <p id="packaging-status" class="packaging-status" role="status"></p>
+        <div class="packaging-tools">
+          <button type="button" class="button" id="packaging-retry" hidden>Retry</button>
+          <button type="button" class="button" id="packaging-reset" hidden>Reset filters</button>
+        </div>
+        <div id="packaging-list" class="packaging-grid"></div>
+        <button type="button" class="button packaging-more" id="packaging-more" hidden>Show more packaging</button>
+      </section>
+      <section id="packaging-suppliers" class="content packaging-guide" aria-labelledby="packaging-suppliers-title" hidden>
+        <h1 id="packaging-suppliers-title" tabindex="-1">Suppliers</h1>
+        <p id="packaging-suppliers-status" class="packaging-status" role="status"></p>
+        <ul id="packaging-suppliers-list" class="packaging-grid packaging-supplier-list"></ul>
+        <button id="packaging-suppliers-retry" class="button" type="button" hidden>Retry</button>
+        <a class="packaging-guide-link" href="#packaging">Open the Packaging Guide</a>
+      </section>
+      <div id="catalogue-content" class="content" hidden>
+        <div class="range-context">
+          <a href="#overview">All clients</a>
+          <button id="client-menu-toggle" class="button client-picker" type="button" popovertarget="client-menu" aria-controls="client-menu" aria-expanded="false" aria-haspopup="dialog" disabled>
+            Switch catalogue <span class="client-picker-arrow" aria-hidden="true"></span>
+          </button>
+        </div>
+        <section class="hero" aria-labelledby="range-title">
+          <div class="hero-copy">
+            <p class="eyebrow" id="client-label">Client catalogue</p>
+            <h1 id="range-title" tabindex="-1">Loading catalogue</h1>
+            <p id="catalogue-source" class="hero-caption"></p>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>Products</dt><dd id="total">—</dd></div>
+            <div><dt>With source photos</dt><dd id="photos-total">—</dd></div>
+          </dl>
+        </section>
+        <section class="products" aria-labelledby="products-title">
+          <div class="section-head">
+            <h2 id="products-title" tabindex="-1">Products</h2>
+            <label id="catalogue-search" class="search">
+              <span aria-hidden="true" class="search-icon"></span>
+              <span class="sr-only">Search products by name or SKU</span>
+              <input id="search" type="search" placeholder="Search by name or SKU" disabled>
+            </label>
+          </div>
+          <div id="catalogue-controls" class="toolbar" hidden>
+            <p class="filter-title" aria-hidden="true">Filters</p>
+            <div class="filters" role="group" aria-label="Filter products">
+              <button type="button" data-filter="all" aria-pressed="true"><span class="filter-label">All products</span></button>
+              <button id="missing-skus" type="button" data-filter="missing-sku" aria-pressed="false"><span class="filter-label">Missing SKUs</span></button>
+              <button type="button" data-filter="with" aria-pressed="false"><span class="filter-label">With photos</span></button>
+              <button type="button" data-filter="review" aria-pressed="false"><span class="filter-label">Needs review</span></button>
+            </div>
+            <div class="view-tools">
+              <label class="sort-control">
+                <span class="sr-only">Sort products</span>
+                <select id="sort-products">
+                  <option value="source">Catalogue order</option>
+                  <option value="name-asc">Name A–Z</option>
+                  <option value="name-desc">Name Z–A</option>
+                  <option value="customer-sku">Customer SKU</option>
+                </select>
+              </label>
+              <div class="view-options" role="group" aria-label="Product layout">
+                <button type="button" data-view="cards" aria-pressed="true">Cards</button>
+                <button type="button" data-view="table" aria-pressed="false">Table</button>
+              </div>
+            </div>
+          </div>
+          <div class="results-bar">
+            <p id="results" role="status"></p>
+            <button id="reset-products" class="button reset-products" type="button" hidden>Reset controls</button>
+          </div>
+          <div id="product-results" aria-busy="true">
+            <div id="catalogue-loading" class="grid loading-grid" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div id="grid" class="grid" hidden></div>
+            <div id="table-view" class="table-view" hidden>
+              <table class="product-table">
+                <caption class="sr-only">Products in the selected client catalogue</caption>
+                <thead><tr><th scope="col">Product</th><th scope="col">Customer SKU</th><th scope="col">Internal SKU</th><th scope="col">Weight</th><th scope="col">Size</th></tr></thead>
+                <tbody id="product-rows"></tbody>
+              </table>
+            </div>
+            <div id="empty" class="empty" hidden><p>No products match your search or filters.</p></div>
+            <div id="error" class="empty" hidden>
+              <p id="catalogue-error-message" role="alert"></p>
+              <button id="retry-catalogue" class="button" type="button">Retry</button>
+              <button id="refresh-catalogue-session" class="button" type="button" hidden>Reconnect session</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="client-menu" class="client-menu" popover="auto" aria-labelledby="client-menu-title">
+    <header class="client-menu-header">
+      <button id="client-menu-back" class="client-menu-back" type="button" aria-label="Back to client catalogues" hidden></button>
+      <h2 id="client-menu-title">Client catalogues</h2>
+    </header>
+    <label class="client-menu-search">
+      <span class="sr-only">Find a client catalogue</span>
+      <input id="client-menu-search" type="search" placeholder="Find a client or catalogue">
+    </label>
+    <p id="client-menu-empty" class="client-menu-empty" role="status" hidden>No client catalogues match your search.</p>
+    <div id="client-menu-options" class="client-menu-options"></div>
+    <div id="client-menu-catalogues" class="client-menu-options client-menu-catalogues" role="group" aria-labelledby="client-menu-title" hidden></div>
+  </dialog>
+
+  <template id="product-card">
+    <article class="card">
+      <button class="card-button" type="button" aria-haspopup="dialog">
+        <span class="card-media"><span class="placeholder">Photo pending</span></span>
+        <span class="card-body">
+          <span class="card-title"></span>
+          <span class="card-specs"></span>
+        </span>
+      </button>
+    </article>
+  </template>
+
+  <dialog id="client-range-picker" aria-labelledby="client-range-picker-title">
+    <div class="client-range-picker-header">
+      <h2 id="client-range-picker-title"></h2>
+      <form method="dialog"><button type="submit" class="button" aria-label="Close catalogue choices">×</button></form>
+    </div>
+    <ul id="client-range-picker-options"></ul>
+  </dialog>
+
+  <dialog id="profile-loading" aria-labelledby="profile-loading-title">
+    <div class="catalogue-loader profile-loading-content">
+      <p id="profile-loading-percent" aria-hidden="true">LOADING 0%</p>
+      <h2 id="profile-loading-title" tabindex="-1" autofocus>Loading Product Profile</h2>
+      <progress id="profile-loading-progress" max="100" value="0" aria-labelledby="profile-loading-title"></progress>
+      <p class="profile-loading-caption">PREPARING PRODUCT DATA, PACKAGING, AND SUPPLIER DETAILS</p>
+    </div>
+  </dialog>
+  <dialog id="product-detail" aria-labelledby="detail-title">
+    <div class="product-detail-panel">
+    <div id="sku-review" class="sku-review">
+      <button id="sku-review-toggle" type="button" aria-label="No SKU review note" aria-expanded="false" aria-controls="sku-note" disabled>
+        <span aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+          </svg>
+        </span>
+      </button>
+      <p id="sku-note" class="sku-review-note" aria-hidden="true"></p>
+    </div>
+    <div class="dialog-header">
+      <div id="detail-identity" class="detail-heading">
+        <p id="detail-range" class="eyebrow"></p>
+        <h2 id="detail-title" tabindex="-1"></h2>
+      </div>
+      <button id="close" type="button" class="round-button" aria-label="Close product details">×</button>
+    </div>
+    <div class="detail-sections" role="group" aria-label="Product information">
+      <button class="button detail-section" id="show-product-details" type="button" aria-controls="detail-scroll" aria-pressed="true">Product details</button>
+      <button class="button detail-section" id="view-packaging" type="button" aria-controls="product-packaging" aria-pressed="false">View Packaging</button>
+    </div>
+    <div id="detail-scroll" class="detail-scroll" tabindex="0" role="region" aria-labelledby="detail-title">
+      <div class="detail-layout">
+        <div class="detail-gallery">
+          <div id="detail-media" class="detail-media"></div>
+          <button id="open-product-photos" type="button" aria-label="Open product photos" aria-haspopup="dialog" aria-controls="product-photo-viewer" hidden></button>
+          <div id="photo-controls" class="photo-controls" role="group" aria-label="Browse photos" hidden>
+            <button id="previous-photo" class="round-button" type="button" aria-label="Previous photo">‹</button>
+            <span id="photo-index" aria-live="polite"></span>
+            <button id="next-photo" class="round-button" type="button" aria-label="Next photo">›</button>
+          </div>
+        </div>
+        <div class="detail-copy">
+          <div id="mobile-detail-summary" class="mobile-detail-summary">
+            <dl id="mobile-detail-sku"></dl>
+          </div>
+          <div id="detail-bake" class="detail-heading">
+            <p class="eyebrow"><span id="detail-bake-label">Bake status · </span><span id="detail-bake-status"></span></p>
+          </div>
+          <p class="detail-description"><span id="detail-description-label">Description: </span><span id="detail-description"></span></p>
+          <dl id="detail-specs" class="product-details">
+            <div><dt>Weight</dt><dd id="detail-weight"></dd></div>
+            <div><dt id="dimension-label">Size</dt><dd id="dimension-value"></dd></div>
+            <div><dt id="detail-code-label">Internal SKU</dt><dd id="internal-sku"></dd></div>
+            <div><dt>Allergens</dt><dd id="detail-allergens"></dd></div>
+            <div id="detail-customer-sku" class="detail-customer-sku"><dt>Customer SKU</dt><dd><span id="client-sku"></span><button id="copy-customer-sku" type="button" aria-label="Copy Customer SKU" hidden>Copy</button></dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  <section id="product-packaging" class="detail-scroll product-packaging" aria-labelledby="product-packaging-title" hidden>
+    <div id="packaging-detail-identity"></div>
+    <h3 id="product-packaging-title">Product packaging</h3>
+    <p id="packaging-product-context" class="packaging-context"></p>
+    <p id="packaging-product-status" class="packaging-status" role="status"></p>
+    <button type="button" class="button" id="packaging-product-retry" hidden>Retry</button>
+    <div id="product-packaging-list" class="packaging-grid"></div>
+    <button type="button" class="button packaging-primary" id="packaging-manage" hidden>Manage assignments</button>
+    <form id="packaging-assignment-form" hidden>
+      <label class="packaging-field">Find packaging<input id="assignment-search" type="search" placeholder="Search by brand, name or SKU"></label>
+      <fieldset class="packaging-options">
+        <legend>Packaging for this client and product</legend>
+        <p id="assignment-count" role="status"></p>
+        <div id="assignment-options"></div>
+      </fieldset>
+      <label class="packaging-check"><input type="checkbox" id="assignment-verified" required> I verified these choices for this product and client catalogue.</label>
+      <div class="packaging-actions">
+        <p id="assignment-draft" class="draft-status" role="status" hidden></p>
+        <button type="button" class="button" id="assignment-cancel">Cancel</button>
+        <button type="submit" class="button packaging-primary">Save assignments</button>
+      </div>
+    </form>
+  </section>
+    <div class="detail-footer">
+      <button id="mobile-detail-pane" type="button" class="button" aria-controls="product-packaging">View Packaging</button>
+    </div>
+    <p id="item-feedback" class="item-feedback" role="status" aria-atomic="true"></p>
+    </div>
+    <nav id="item-controls" class="item-controls" aria-label="Browse products" hidden>
+      <button id="previous-item" type="button" aria-label="Previous item">←<span class="item-button-label">&nbsp; Previous</span></button>
+      <span role="status"><span class="sr-only">Item </span><span id="item-index"></span></span>
+      <button id="next-item" type="button" aria-label="Next item"><span class="item-button-label">Next &nbsp;</span>→</button>
+    </nav>
+  </dialog>
+  <dialog id="product-photo-viewer" aria-label="Product photos">
+    <div class="photo-viewer-header">
+      <span id="viewer-photo-index" role="status"></span>
+      <button id="close-product-photos" class="round-button" type="button" aria-label="Close product photos" autofocus>×</button>
+    </div>
+    <div id="viewer-photo-stage" class="detail-media"></div>
+    <div id="viewer-photo-controls" class="photo-controls" role="group" aria-label="Browse photos" hidden>
+      <button id="viewer-previous-photo" class="round-button" type="button" aria-label="Previous photo">‹</button>
+      <button id="viewer-next-photo" class="round-button" type="button" aria-label="Next photo">›</button>
+    </div>
+  </dialog>
+  <dialog id="packaging-editor" class="packaging-dialog packaging-editor" aria-labelledby="packaging-editor-title">
+    <header class="packaging-heading">
+      <h2 id="packaging-editor-title">Packaging item</h2>
+      <button id="packaging-editor-close" type="button" class="button round-button" aria-label="Close packaging editor">×</button>
+    </header>
+    <form id="packaging-item-form">
+      <div class="packaging-editor-body">
+      <div class="packaging-form-grid">
+        <label class="packaging-field">Packaging name (required)<input name="name" maxlength="240" required></label>
+        <label class="packaging-field">Internal raw material name<input name="raw_name" maxlength="300"></label>
+        <label class="packaging-field">Brand (required)<input name="brand" maxlength="100" list="packaging-brand-options" required></label>
+        <datalist id="packaging-brand-options"></datalist>
+        <label class="packaging-field">Type (required)<select name="kind" required><option value="">Select a type</option></select></label>
+        <label class="packaging-field">Packaging SKU<input name="sku" maxlength="80"></label>
+        <label class="packaging-field">Dimensions<input name="dimensions" maxlength="100" placeholder="Include units when known"></label>
+        <label class="packaging-field">Used by<input name="used_by" maxlength="100"></label>
+        <label class="packaging-field">Status<select name="status"><option value="">Not provided</option><option>Ongoing</option><option>Discontinued</option></select></label>
+        <label class="packaging-field">Supplier<input name="supplier" maxlength="160"></label>
+      </div>
+      <label class="packaging-check"><input type="checkbox" name="dimensions_unverified"> Dimensions need verification</label>
+      <label class="packaging-field">Image (PNG, JPEG or WebP, up to 256 KB)<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+      <label class="packaging-check" id="packaging-remove-image" hidden><input type="checkbox" name="remove_image"> Remove current image</label>
+      </div>
+      <p id="packaging-editor-status" class="packaging-status" role="status"></p>
+      <div class="packaging-actions">
+        <p id="packaging-editor-draft" class="draft-status" role="status" hidden></p>
+        <button type="button" class="button" id="packaging-edit-cancel">Cancel</button>
+        <button type="submit" class="button packaging-primary">Save packaging</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="packaging-delete" class="packaging-dialog packaging-confirm" aria-labelledby="packaging-delete-title">
+    <h2 id="packaging-delete-title">Delete packaging?</h2>
+    <p id="packaging-delete-copy"></p>
+    <p id="packaging-delete-status" class="packaging-status" role="status"></p>
+    <form id="packaging-delete-form" class="packaging-actions">
+      <button type="button" class="button" id="packaging-delete-cancel" autofocus>Cancel</button>
+      <button type="submit" class="button packaging-danger">Delete packaging</button>
+    </form>
+  </dialog>
+</body>
+</html>
