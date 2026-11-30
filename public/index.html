@@ -19,14 +19,11 @@
       position: fixed; inset: 0; z-index: 100;
       display: grid; place-items: center; overflow: hidden; isolation: isolate; background: var(--noble-blue, #2c4497);
     }
-    .intro-video {
-      width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; object-fit: contain;
-      /* Screen makes the video’s black matte transparent over Noble Blue. */
-      mix-blend-mode: screen;
-    }
+    .intro-video { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .intro-art { display: block; width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; }
     /* The artwork fills 59% of the video frame and 85% of the SVG viewBox. */
     .intro-lockup { display: none; width: calc(var(--intro-frame-width) * 0.7); height: auto; }
-    .home-intro-static .intro-video { display: none; }
+    .home-intro-static .intro-art { display: none; }
     .home-intro-static .intro-lockup { display: block; }
 
     /* Start the homepage's existing entrance during the dissolve. */
@@ -35,7 +32,7 @@
     .home-intro-active:not(.home-intro-exiting) .hero-badge svg { animation-play-state: paused; }
 
     .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 460ms cubic-bezier(0.42, 0, 0.25, 1) both; }
-    .home-intro-exiting .intro-video, .home-intro-exiting .intro-lockup { animation: intro-art-out 320ms ease-in-out both; }
+    .home-intro-exiting .intro-art, .home-intro-exiting .intro-lockup { animation: intro-art-out 320ms ease-in-out both; }
 
     @keyframes intro-exit { to { opacity: 0; visibility: hidden; } }
     @keyframes intro-art-out { to { opacity: 0; transform: translateY(-8px) scale(0.97); } }
@@ -46,6 +43,70 @@
   </style>
   <script>
     (() => {
+      function createIntroRenderer(canvas) {
+        const gl = canvas.getContext("webgl", { antialias: false, depth: false });
+        if (!gl) return null;
+
+        const program = gl.createProgram();
+        const vertex = gl.createShader(gl.VERTEX_SHADER);
+        const fragment = gl.createShader(gl.FRAGMENT_SHADER);
+        gl.shaderSource(vertex, `
+          attribute vec2 position;
+          varying vec2 photoUV;
+          void main() {
+            gl_Position = vec4(position, 0.0, 1.0);
+            photoUV = position * vec2(0.5, -0.5) + 0.5;
+          }
+        `);
+        gl.shaderSource(fragment, `
+          precision mediump float;
+          uniform sampler2D frame;
+          varying vec2 photoUV;
+          void main() {
+            float light = texture2D(frame, photoUV).g * 255.0;
+            float alpha = clamp((light - 6.0) / 232.0, 0.0, 1.0);
+            vec3 cream = vec3(252.0, 245.0, 230.0) / 255.0;
+            gl_FragColor = vec4(cream * alpha, alpha);
+          }
+        `);
+        for (const shader of [vertex, fragment]) {
+          gl.compileShader(shader);
+          gl.attachShader(program, shader);
+          gl.deleteShader(shader);
+        }
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+        gl.useProgram(program);
+
+        const position = gl.getAttribLocation(program, "position");
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(position);
+        gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        // Keep one CSS background and draw the logo at the display's pixel density, up to the source resolution.
+        let needsResize = true;
+        return {
+          resize: () => { needsResize = true; },
+          draw(video) {
+            if (needsResize) {
+              const width = Math.min(video.videoWidth, Math.ceil(canvas.getBoundingClientRect().width * devicePixelRatio));
+              canvas.width = width;
+              canvas.height = Math.round(width * video.videoHeight / video.videoWidth);
+              gl.viewport(0, 0, canvas.width, canvas.height);
+              needsResize = false;
+            }
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          },
+        };
+      }
+
       const navigation = performance.getEntriesByType("navigation")[0];
       if (location.pathname !== "/" || location.hash || (navigation && navigation.type !== "navigate") ||
           document.referrer.startsWith(location.origin + "/") || !("inert" in HTMLElement.prototype)) return;
@@ -62,7 +123,8 @@
       const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const lifecycle = new AbortController();
       const options = { signal: lifecycle.signal };
-      let content, video, startTimer, holdTimer;
+      let content, video, startTimer, holdTimer, frameRequest;
+      let cancelFrame = cancelAnimationFrame;
       let finished = false;
 
       const finish = () => {
@@ -71,6 +133,7 @@
         clearTimeout(failSafe);
         clearTimeout(startTimer);
         clearTimeout(holdTimer);
+        cancelFrame(frameRequest);
         lifecycle.abort();
         video?.pause();
         root.classList.remove("home-intro-active", "home-intro-ready", "home-intro-exiting", "home-intro-static");
@@ -80,12 +143,14 @@
 
       const exit = () => {
         if (finished || root.classList.contains("home-intro-exiting")) return;
+        cancelFrame(frameRequest);
         video?.pause();
         root.classList.add("home-intro-exiting");
       };
       const showStatic = () => {
         if (finished || root.classList.contains("home-intro-static") || root.classList.contains("home-intro-exiting")) return;
         clearTimeout(startTimer);
+        cancelFrame(frameRequest);
         video?.pause();
         root.classList.add("home-intro-static");
         holdTimer = setTimeout(exit, 120);
@@ -107,7 +172,33 @@
         }
 
         video = document.querySelector("#home-intro .intro-video");
-        video.addEventListener("playing", () => clearTimeout(startTimer), options);
+        const canvas = document.querySelector("#home-intro .intro-art");
+        const renderer = createIntroRenderer(canvas);
+        if (!renderer) {
+          showStatic();
+          return;
+        }
+        addEventListener("resize", renderer.resize, options);
+        canvas.addEventListener("webglcontextlost", showStatic, options);
+        let scheduleFrame = requestAnimationFrame;
+        if (typeof video.requestVideoFrameCallback === "function") {
+          scheduleFrame = video.requestVideoFrameCallback.bind(video);
+          cancelFrame = video.cancelVideoFrameCallback.bind(video);
+        }
+        let lastFrame = -1;
+        const renderFrame = (_, metadata) => {
+          if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && (metadata || video.currentTime !== lastFrame)) {
+            try {
+              renderer.draw(video);
+              lastFrame = video.currentTime;
+              clearTimeout(startTimer);
+            } catch {
+              showStatic();
+              return;
+            }
+          }
+          frameRequest = scheduleFrame(renderFrame);
+        };
         // The lockup is complete at 3 seconds. Keep a short hold before revealing the page.
         video.addEventListener("timeupdate", () => {
           if (video.currentTime >= 3.6) exit();
@@ -117,7 +208,11 @@
         startTimer = setTimeout(showStatic, 1300);
         video.muted = true;
         video.src = video.dataset.src;
-        video.play().catch(showStatic);
+        video.play().then(() => {
+          if (!finished && !root.classList.contains("home-intro-static") && !root.classList.contains("home-intro-exiting")) {
+            frameRequest = scheduleFrame(renderFrame);
+          }
+        }).catch(showStatic);
       }, { once: true });
 
       document.addEventListener("animationend", (event) => {
@@ -137,14 +232,15 @@
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css?v=c15b329932ca">
-  <script src="/assets/js/site.js?v=3ee72f554ac0" defer></script>
+  <link rel="stylesheet" href="/assets/css/site.css?v=dd047a7b02cc">
+  <script src="/assets/js/site.js?v=ed57131e28e5" defer></script>
   <!-- /build:head -->
 </head>
 <body>
   <!-- build:intro -->
   <div id="home-intro" aria-hidden="true">
     <video class="intro-video" data-src="/assets/video/noble-sourdough-logo-animation.mp4" width="1920" height="1080" preload="none" muted playsinline disablepictureinpicture></video>
+    <canvas class="intro-art"></canvas>
     <svg viewBox="0 0 1366 768" xmlns="http://www.w3.org/2000/svg" class="intro-lockup" fill="#fcf5e6">
         <g>
           <path d="M346.37,618.81c-19.91,5.61-45.59,3.35-62.22-9.96-4.08-3.26-6.85-7.18-9.04-12.24-2.58,6.07-6.5,10.75-11.88,14.29-16.31,10.78-40.13,13.5-58.67,8.1-16.03-4.67-31.74-17.69-37.06-33.99,11.8,10.87,25.79,14.72,40.34,6.66,4.09-2.36,7.65-5.35,10.98-8.83,9.73-10.17,23.19-14.41,37.22-12.26,7.45,1.13,14.17,4.19,18.99,10.24,6.47-7.88,16.37-10.63,25.84-10.74,11.26-.13,21.48,3.85,29.38,11.84,1.86,1.88,3.61,3.72,5.72,5.42,13.88,12.69,33.11,10.95,46.08-2.26C378.04,601.08,361.44,614.57,346.37,618.81Z" />
@@ -420,7 +516,7 @@
           <li><img class="client-logo-white-matte" src="/assets/img/clients/careem.webp" alt="Careem" width="384" height="80" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 1"></li>
           <li><img src="/assets/img/clients/dunkin.webp" alt="Dunkin’" width="200" height="38" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 2"></li>
           <li><img src="/assets/img/clients/talabat.webp" alt="Talabat" width="308" height="84" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 3"></li>
-          <li class="client-logo-pair-break"><img src="/assets/img/clients/noon.webp" alt="Noon" width="320" height="149" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 4"></li>
+          <li><img src="/assets/img/clients/noon.webp" alt="Noon" width="320" height="149" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 4"></li>
           <li><img src="/assets/img/clients/gmg.webp" alt="GMG" width="320" height="95" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 5"></li>
           <li><img src="/assets/img/clients/geant.webp" alt="Géant" width="520" height="128" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 6"></li>
           <li><img src="/assets/img/clients/lazy-cat.webp" alt="Lazy Cat" width="429" height="250" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 7"></li>

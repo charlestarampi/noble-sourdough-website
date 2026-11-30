@@ -283,12 +283,14 @@
     const dialog = $("[data-product-view]");
     if (!dialog || typeof dialog.showModal !== "function") return;
 
+    const photoDialog = $("[data-product-photos]");
     const view = (part) => $(`[data-view-${part}]`, dialog);
+    const gallery = (part) => $(`[data-photo-${part}]`, photoDialog);
     const stage = view("stage");
     const content = view("content");
-    const gallery = view("gallery");
     const copy = $(".product-view-copy", content);
-    const photoNav = view("photos");
+    const enlarge = view("enlarge");
+    const photoStage = gallery("stage");
     const previous = view("prev");
     const next = view("next");
     let items = [];
@@ -296,7 +298,6 @@
     let photos = [];
     let photoIndex = 0;
     let trigger;
-    let swipe;
 
     const animate = (element, direction) => {
       if (reduce) return;
@@ -307,29 +308,27 @@
       );
     };
 
+    const productName = $("#product-view-name", dialog);
+    const makePhoto = (position) => {
+      const photo = document.createElement("img");
+      photo.src = photos[position];
+      photo.alt = photos.length === 1 ? productName.textContent :
+        `${productName.textContent}, view ${position + 1} of ${photos.length}`;
+      photo.draggable = false;
+      return photo;
+    };
+
     const showPhoto = (direction = 0) => {
-      const name = $("#product-view-name", dialog).textContent;
-      if (photos.length) {
-        const photo = document.createElement("img");
-        photo.src = photos[photoIndex];
-        photo.alt = photos.length === 1 ? name : `${name}, view ${photoIndex + 1} of ${photos.length}`;
-        photo.draggable = false;
-        stage.replaceChildren(photo);
-      } else {
-        const placeholder = $(".product-placeholder", items[index]).cloneNode(true);
-        placeholder.removeAttribute("role");
-        placeholder.removeAttribute("aria-label");
-        stage.replaceChildren(placeholder);
-      }
-      photoNav.hidden = photos.length < 2;
-      view("photo-count").textContent = `${photoIndex + 1} / ${photos.length}`;
-      if (direction) animate(stage.firstElementChild, direction);
+      const photo = makePhoto(photoIndex);
+      photoStage.replaceChildren(photo);
+      gallery("count").textContent = `${photoIndex + 1} / ${photos.length}`;
+      if (direction) animate(photo, direction);
     };
 
     const showItem = (direction = 0) => {
       const item = items[index];
       const [code, size] = $$(".product-meta span", item);
-      $("#product-view-name", dialog).textContent = $("h4", item).textContent;
+      productName.textContent = $("h4", item).textContent;
       view("category").textContent = $(".cat-category-head h3", item.closest("[data-category]")).textContent;
       view("description").textContent = item.dataset.description;
       view("weight").textContent = $(".product-weight", item).textContent;
@@ -339,9 +338,14 @@
       view("count").textContent = `${index + 1} / ${items.length}`;
       previous.disabled = next.disabled = items.length < 2;
       photos = JSON.parse(item.dataset.photos);
-      photoIndex = 0;
-      showPhoto(direction);
-      if (direction) animate(copy, direction);
+      if (!photos.length && document.activeElement === enlarge) next.focus({ preventScroll: true });
+      enlarge.hidden = !photos.length;
+      const cover = photos.length ? makePhoto(0) : $(".product-placeholder", item).cloneNode(true);
+      stage.replaceChildren(cover);
+      if (direction) {
+        animate(cover, direction);
+        Array.from(copy.children).forEach((element) => animate(element, direction));
+      }
     };
 
     const moveItem = (direction) => {
@@ -364,46 +368,58 @@
       index = items.indexOf(button.closest(".product"));
       showItem();
       dialog.showModal();
-      content.scrollTop = 0;
+      dialog.scrollTop = 0;
     });
+    const closeFromBackdrop = (target) => target.addEventListener("click", (event) => {
+      if (event.target !== target) return;
+      const { left, right, top, bottom } = target.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right ||
+          event.clientY < top || event.clientY > bottom) target.close();
+    });
+    closeFromBackdrop(dialog);
+    closeFromBackdrop(photoDialog);
     view("close").addEventListener("click", () => dialog.close());
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) {
-        const rect = dialog.getBoundingClientRect();
-        if (event.clientX < rect.left || event.clientX > rect.right ||
-            event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-      }
-    });
     dialog.addEventListener("close", () => trigger.focus({ preventScroll: true }));
     previous.addEventListener("click", () => moveItem(-1));
     next.addEventListener("click", () => moveItem(1));
-    view("photo-prev").addEventListener("click", () => movePhoto(-1));
-    view("photo-next").addEventListener("click", () => movePhoto(1));
-    dialog.addEventListener("keydown", (event) => {
+    enlarge.addEventListener("click", () => {
+      photoIndex = 0;
+      gallery("title").textContent = productName.textContent;
+      gallery("nav").hidden = photos.length < 2;
+      showPhoto();
+      photoDialog.showModal();
+    });
+    gallery("close").addEventListener("click", () => photoDialog.close());
+    photoDialog.addEventListener("close", () => enlarge.focus({ preventScroll: true }));
+    gallery("prev").addEventListener("click", () => movePhoto(-1));
+    gallery("next").addEventListener("click", () => movePhoto(1));
+
+    const arrowKeys = (target, move) => target.addEventListener("keydown", (event) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
-      const direction = event.key === "ArrowLeft" ? -1 : 1;
-      if (photoNav.contains(event.target)) movePhoto(direction);
-      else moveItem(direction);
+      move(event.key === "ArrowLeft" ? -1 : 1);
     });
-    content.addEventListener("pointerdown", (event) => {
-      const onPhoto = gallery.contains(event.target);
-      if (!event.isPrimary || event.button !== 0 || event.target.closest("button")) return;
-      if (event.pointerType === "mouse" && !onPhoto) return;
-      swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, onPhoto };
-      content.setPointerCapture(event.pointerId);
-    });
-    content.addEventListener("lostpointercapture", () => { swipe = null; });
-    content.addEventListener("pointerup", (event) => {
-      if (swipe?.id !== event.pointerId) return;
-      const { x, y, onPhoto } = swipe;
-      swipe = null;
-      const dx = event.clientX - x;
-      const dy = event.clientY - y;
-      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-      const direction = dx < 0 ? 1 : -1;
-      if (onPhoto && photos.length > 1) movePhoto(direction);
-      else moveItem(direction);
-    });
+    arrowKeys(dialog, moveItem);
+    arrowKeys(photoDialog, movePhoto);
+
+    const swipeOn = (surface, move) => {
+      let swipe;
+      surface.addEventListener("pointerdown", (event) => {
+        if (!event.isPrimary || event.button !== 0 || event.target.closest("button")) return;
+        if (event.pointerType === "mouse" && surface === content) return;
+        swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        surface.setPointerCapture(event.pointerId);
+      });
+      surface.addEventListener("lostpointercapture", () => { swipe = null; });
+      surface.addEventListener("pointerup", (event) => {
+        if (swipe?.id !== event.pointerId) return;
+        const dx = event.clientX - swipe.x;
+        const dy = event.clientY - swipe.y;
+        swipe = null;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) >= Math.abs(dy) * 1.35) move(dx < 0 ? 1 : -1);
+      });
+    };
+    swipeOn(content, moveItem);
+    swipeOn(photoStage, movePhoto);
   }
 })();

@@ -99,7 +99,6 @@ def client_logos_block(homepage=False):
     for slug, name, width, height in CLIENT_LOGOS:
         if homepage and slug not in HOMEPAGE_CLIENTS:
             continue
-        cell_style = ' class="client-logo-pair-break"' if slug in ("noon", "adnh-stacked") else ""
         style = ""
         if width <= 1.1 * height:
             style = ' class="client-logo-square"'
@@ -108,7 +107,7 @@ def client_logos_block(homepage=False):
         elif slug in ("eatx-wordmark", "warehouse-gym-wordmark"):
             style = ' class="client-logo-reversed"'
         cells.append(
-            f'    <li{cell_style}><img{style} src="/assets/img/clients/{slug}.webp" alt="{e(name)}" '
+            f'    <li><img{style} src="/assets/img/clients/{slug}.webp" alt="{e(name)}" '
             f'width="{width}" height="{height}" loading="lazy" decoding="async" '
             f'data-reveal="client-logo" style="--i: {len(cells)}"></li>'
         )
@@ -324,17 +323,17 @@ def catalogue_block(data):
         <button type="button" class="view-control" data-view-close aria-label="Close product view" autofocus>×</button>
       </div>
       <div class="product-view-content" data-view-content>
-        <div class="product-view-gallery" data-view-gallery>
-          <div class="product-view-stage" data-view-stage></div>
-          <div class="view-photo-nav" data-view-photos hidden>
-            <button type="button" class="view-control" data-view-photo-prev aria-label="Previous photo">‹</button>
-            <span aria-live="polite" data-view-photo-count></span>
-            <button type="button" class="view-control" data-view-photo-next aria-label="Next photo">›</button>
-          </div>
+        <div class="product-view-stage">
+          <div data-view-stage></div>
+          <button type="button" class="product-view-enlarge" data-view-enlarge aria-label="View product photos" aria-haspopup="dialog" hidden>
+            <span class="view-control" aria-hidden="true">{ARROW_UPRIGHT}</span>
+          </button>
         </div>
         <div class="product-view-copy">
-          <p class="product-tag">Fully baked</p>
-          <h2 id="product-view-name" aria-live="polite"></h2>
+          <div class="product-view-heading">
+            <p class="product-tag">Fully baked</p>
+            <h2 id="product-view-name" aria-live="polite"></h2>
+          </div>
           <p data-view-description></p>
           <dl class="product-view-specs">
             <div><dt>Weight</dt><dd data-view-weight></dd></div>
@@ -348,6 +347,18 @@ def catalogue_block(data):
         <button type="button" class="view-control" data-view-prev aria-label="Previous product"><span aria-hidden="true">←</span> Previous</button>
         <span aria-live="polite" data-view-count></span>
         <button type="button" class="view-control" data-view-next aria-label="Next product">Next <span aria-hidden="true">→</span></button>
+      </div>
+    </dialog>
+    <dialog class="photo-view" aria-label="Product photos" data-product-photos>
+      <div class="product-view-top">
+        <p class="eyebrow" data-photo-title></p>
+        <button type="button" class="view-control" data-photo-close aria-label="Close photos" autofocus>×</button>
+      </div>
+      <div class="photo-view-stage" data-photo-stage></div>
+      <div class="view-photo-nav" data-photo-nav hidden>
+        <button type="button" class="view-control" data-photo-prev aria-label="Previous photo">‹</button>
+        <span aria-live="polite" data-photo-count></span>
+        <button type="button" class="view-control" data-photo-next aria-label="Next photo">›</button>
       </div>
     </dialog>"""
 
@@ -397,16 +408,17 @@ def range_block(products, variant="full"):
         else:
             items.append(f"""\
         <article class="range-item">
-          <a class="range-media" href="/{p['id']}" tabindex="-1" aria-hidden="true" data-reveal="mask">
+          <div class="range-media">
             <img src="/assets/img/loaves/{p['id']}-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-{p['id']}">
-          </a>
+          </div>
           <div class="range-text">
-            <p class="range-index" aria-hidden="true">{i + 1:02d} / {len(data['products']):02d}</p>
-            <p class="eyebrow">{e(p['specs'][0])}</p>
-            <h2 class="range-name" data-split>{e(p['card_name'].title())}</h2>
-            <p class="range-desc" data-reveal="fade">[ {e(p['description'])} ]</p>
-            <ul class="tags" aria-label="Allergens">{allergen_tags(p['allergens'])}</ul>
-            <a class="btn btn--line" href="/{p['id']}"><span>VIEW PRODUCT</span><span class="visually-hidden"> · {e(p['card_name'].title())}</span>{ARROW_RIGHT}</a>
+            <h2 class="range-name">{e(p['card_name'].title())}</h2>
+            <p class="range-desc">{e(p['description'])}</p>
+            <div class="range-facts">
+              <p>{e(p['specs'][0].split(": ", 1)[-1].lower())}</p>
+              <ul class="tags" aria-label="Allergens">{allergen_tags(p['allergens'])}</ul>
+            </div>
+            <a class="link-arrow range-link" href="/{p['id']}"><span>View product</span><span class="visually-hidden"> · {e(p['card_name'].title())}</span>{ARROW_RIGHT}</a>
           </div>
         </article>""")
     if variant == "teaser":
@@ -438,9 +450,7 @@ def product_page(template, p, data):
         "description": e(p["description"]),
         "ingredients": li(p["ingredients"]),
         "allergens": allergen_tags(p["allergens"]),
-        "allergen_list": e(", ".join(p["allergens"])),
         "specs": li(p["specs"]),
-        "spec_lines": "".join(f"<li>{e(s)}</li>" for s in p["specs"]),
         "ingredient_columns": "2",
         "more": more,
     }
