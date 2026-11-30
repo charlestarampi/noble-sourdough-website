@@ -83,6 +83,22 @@
     });
   });
 
+  /* ---------- Contact: prepare a draft in the visitor's mail app ---------- */
+  const contactForm = $("[data-contact-form]");
+  if (contactForm) {
+    contactForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const details = new FormData(contactForm);
+      const general = details.get("topic") === "general";
+      const recipient = $(general ? "[data-contact-general]" : "[data-contact-orders]").href;
+      const subject = general ? "General enquiry" : "Orders and wholesale enquiry";
+      const name = [details.get("firstName").trim(), details.get("lastName").trim()].join(" ");
+      const body = `${details.get("message").trim()}\r\n\r\n${name}\r\n${details.get("email").trim()}`;
+      window.location.href = `${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    });
+    contactForm.hidden = false;
+  }
+
   /* ---------- Catalogue: search, category, and recoverable empty state ---------- */
   const cat = $("[data-catalogue]");
   if (cat) {
@@ -162,6 +178,7 @@
     const stage = view("stage");
     const content = view("content");
     const gallery = view("gallery");
+    const copy = $(".product-view-copy", content);
     const photoNav = view("photos");
     const previous = view("prev");
     const next = view("next");
@@ -197,7 +214,7 @@
       }
       photoNav.hidden = photos.length < 2;
       view("photo-count").textContent = `${photoIndex + 1} / ${photos.length}`;
-      if (direction) animate(stage, direction);
+      if (direction) animate(stage.firstElementChild, direction);
     };
 
     const showItem = (direction = 0) => {
@@ -214,8 +231,8 @@
       previous.disabled = next.disabled = items.length < 2;
       photos = JSON.parse(item.dataset.photos);
       photoIndex = 0;
-      showPhoto();
-      if (direction) animate(content, direction);
+      showPhoto(direction);
+      if (direction) animate(copy, direction);
     };
 
     const moveItem = (direction) => {
@@ -238,6 +255,7 @@
       index = items.indexOf(button.closest(".product"));
       showItem();
       dialog.showModal();
+      content.scrollTop = 0;
     });
     view("close").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => {

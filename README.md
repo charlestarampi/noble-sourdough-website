@@ -104,11 +104,12 @@ way (20 MB to 13 MB).
 
 ## Fonts
 
-- **Aboreto**: free (SIL Open Font License); self-hosted, committed.
-- **Gotham**: a paid font. It is used for local preview from
-  `public/assets/fonts/gotham/` but is **not committed**. Before going live,
-  confirm the brand's Gotham licence covers web use (self-hosting), then remove
-  that line from `.gitignore`. Without it, text falls back to Helvetica/Arial.
+- **Inter**: the self-hosted public reading font. Use regular for body text,
+  medium for headings and labels, and medium-to-semibold for product names.
+  The Latin WOFF2 files and SIL Open Font License are in
+  `public/assets/fonts/inter/`.
+- **Aboreto**: the self-hosted display font for bread range and loaf titles.
+- **Gotham**: the brand source files are stored locally and ignored by Git.
 
 ## Branches and publishing
 
@@ -127,11 +128,9 @@ Nothing has been pushed to GitHub yet.
   croissant uses "Plain Croissant"; Vanilla cinnamon roll uses "Classic Cinnamon
   Roll"). Saffron & Dates and the two Potato buns have no photo yet.
 - **Live-site issues kept as they are** (owner to decide):
-  - WhatsApp link `https://wa.me/529231755` has no 971 country code.
   - Contact: the email icon opens info@ but the address shown is orders@.
   - "Privacy Policy | Terms & Conditions" is plain text; no such pages exist.
   - "sundried tomatos"; "Multigrain" vs "MULTISEED"; duplicated ingredients in
     Classic and Multigrain; Whole Wheat's ingredients copy Country Bread's.
-- **Gotham web licence** (above).
 - **Hosting and go-live**: GitHub Pages recommended; change only the website DNS
   records at GoDaddy and leave the email (MX) records alone (Microsoft 365).

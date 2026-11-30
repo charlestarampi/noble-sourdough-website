@@ -8,13 +8,13 @@
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://noblesourdough.com/">
   <!-- build:head -->
-  <meta name="theme-color" content="#fcf5e6">
+  <meta name="theme-color" content="#FCF5E6">
   <link rel="icon" href="/assets/img/favicon.png">
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
-  <link rel="preload" href="/assets/fonts/aboreto/Aboreto-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css">
-  <script src="/assets/js/site.js" defer></script>
+  <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/site.css?v=29b79c2f4bda">
+  <script src="/assets/js/site.js?v=f130f126f135" defer></script>
   <!-- /build:head -->
 </head>
 <body>
@@ -35,7 +35,8 @@
         <li style="--i: 1"><a class="nav-link" href="/catalogue">CATALOGUE</a></li>
         <li style="--i: 2"><a class="nav-link" href="/sourdough">SOURDOUGH</a></li>
         <li style="--i: 3"><a class="nav-link" href="/about">ABOUT</a></li>
-        <li style="--i: 4"><a class="btn btn--pill nav-cta" href="/contact"><span>CONTACT</span></a></li>
+        <li style="--i: 4"><a class="nav-link" href="/our-clients">KEY CUSTOMERS</a></li>
+        <li style="--i: 5"><a class="btn btn--pill nav-cta" href="/contact"><span>CONTACT</span></a></li>
         </ul>
       </nav>
     </div>
@@ -47,7 +48,7 @@
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="eyebrow" data-reveal="fade">Noble Sourdough</p>
-          <h1 class="hero-lockup"><img src="/assets/img/brand/better-bread-everyday.svg" alt="Better Bread Everyday!" width="728" height="385"></h1>
+          <h1 class="hero-lockup" data-reveal="fade"><img src="/assets/img/brand/better-bread-everyday-badge.svg" alt="Better Bread Everyday!" width="728" height="384"></h1>
           <p class="lead" data-reveal="fade" style="--i: 3">Crafted with natural fermentation, giving them a crisp crust and a soft, tangy crumb.</p>
           <p class="hero-location">Dubai, United Arab Emirates</p>
           <div class="actions">
@@ -74,7 +75,7 @@
 
     <section class="wrap order-section" id="order" aria-labelledby="order-title">
       <div class="section-head">
-        <h2 class="title" id="order-title" data-split>ORDER HERE!</h2>
+        <h2 class="title" id="order-title" data-split>Order here!</h2>
       </div>
       <div class="order">
         <a href="https://www.kibsons.com/en/search/noble-sourdough"><img src="/assets/img/order-kibsons.webp" alt="" width="640" height="427" loading="lazy"><span>Shop on Kibsons</span><span aria-hidden="true">↗</span></a>
@@ -85,15 +86,15 @@
     <section class="section wrap statement-block">
       <p class="eyebrow" data-reveal="fade">A HOMEGROWN BAKERY</p>
       <p class="statement" data-scrub>Every bread is shaped by time, care, and skilled hands. No shortcuts, no compromises.</p>
-      <ul class="brand-values" aria-label="The Noble way">
+      <ul class="brand-values" id="noble-values" role="list" aria-label="The Noble way">
         <li><img src="/assets/img/values/noble-way.webp" alt="The Noble Way!" width="420" height="420" loading="lazy"></li>
-        <li><img src="/assets/img/values/no-additives.webp" alt="No additives or preservatives" width="420" height="280" loading="lazy"></li>
-        <li><img src="/assets/img/values/no-added-yeast.webp" alt="No added yeast" width="420" height="420" loading="lazy"></li>
-        <li><img src="/assets/img/values/focus-perfected.webp" alt="Focus, perfected!" width="420" height="420" loading="lazy"></li>
+        <li><img src="/assets/img/values/no-additives.webp" alt="No additives, no preservatives" width="420" height="280" loading="lazy"></li>
+        <li><img src="/assets/img/values/top-quality.webp" alt="Top quality!" width="420" height="420" loading="lazy"></li>
         <li><img src="/assets/img/values/proper-sourdough.webp" alt="Proper sourdough" width="420" height="420" loading="lazy"></li>
         <li><img src="/assets/img/values/no-added-sugar.webp" alt="No added sugar" width="420" height="420" loading="lazy"></li>
         <li><img src="/assets/img/values/fermented-24-hours.webp" alt="Fermented 24 hours" width="420" height="420" loading="lazy"></li>
-        <li><img src="/assets/img/values/top-quality.webp" alt="Top quality!" width="420" height="420" loading="lazy"></li>
+        <li><img src="/assets/img/values/no-added-yeast.webp" alt="No added yeast" width="420" height="420" loading="lazy"></li>
+        <li><img src="/assets/img/values/focus-perfected.webp" alt="Focus perfected!" width="420" height="420" loading="lazy"></li>
       </ul>
     </section>
 
@@ -157,37 +158,63 @@
       <!-- /build:categories -->
     </section>
 
+    <section class="client-showcase section" aria-labelledby="home-clients-title">
+      <div class="wrap client-showcase-layout">
+        <div class="client-showcase-heading">
+          <h2 class="title" id="home-clients-title">OUR KEY CUSTOMERS</h2>
+          <p class="lead">We bake sourdough and pastries for retailers, restaurants, and hospitality groups across the UAE.</p>
+          <a class="link-arrow" href="/our-clients"><span>View key customers</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
+        </div>
+        <!-- build:clientlogos home -->
+        <ul class="client-logos" role="list">
+          <li><img src="/assets/img/clients/amazon.webp" alt="Amazon" width="320" height="97" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 0"></li>
+          <li><img class="client-logo-white-matte" src="/assets/img/clients/careem.webp" alt="Careem" width="384" height="80" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 1"></li>
+          <li><img src="/assets/img/clients/dunkin.webp" alt="Dunkin’" width="200" height="38" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 2"></li>
+          <li><img src="/assets/img/clients/talabat.webp" alt="Talabat" width="308" height="84" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 3"></li>
+          <li class="client-logo-pair-break"><img src="/assets/img/clients/noon.webp" alt="Noon" width="320" height="149" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 4"></li>
+          <li><img src="/assets/img/clients/gmg.webp" alt="GMG" width="320" height="95" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 5"></li>
+          <li><img src="/assets/img/clients/geant.webp" alt="Géant" width="520" height="128" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 6"></li>
+          <li><img src="/assets/img/clients/lazy-cat.webp" alt="Lazy Cat" width="429" height="250" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 7"></li>
+          <li><img src="/assets/img/clients/bando.webp" alt="Bando" width="257" height="160" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 8"></li>
+          <li><img class="client-logo-reversed" src="/assets/img/clients/eatx-wordmark.webp" alt="EATX." width="520" height="163" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 9"></li>
+          <li><img class="client-logo-reversed" src="/assets/img/clients/warehouse-gym-wordmark.webp" alt="Warehouse Gym" width="199" height="54" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 10"></li>
+          <li><img class="client-logo-white-matte" src="/assets/img/clients/kibsons-wordmark.webp" alt="Kibsons International" width="520" height="191" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 11"></li>
+        </ul>
+        <!-- /build:clientlogos -->
+      </div>
+    </section>
+
     <section class="section wrap" aria-labelledby="sourdough-title">
       <div class="section-head">
         <div>
           <p class="eyebrow" data-reveal="fade">Net Weight: 450G</p>
-          <h2 class="title" id="sourdough-title" data-split style="margin-top: 20px">The SOURDOUGH <span class="accent">Range</span></h2>
+          <h2 class="title" id="sourdough-title" data-split style="margin-top: 20px">The sourdough <span class="accent">range</span></h2>
         </div>
         <p class="lead" data-reveal="fade">Plus seasonal LTOs - Cinnamon, Zaatar, Baklava etc. Consistent whole loaf size designed for daily repeat purchase and freshness...</p>
       </div>
       <!-- build:range teaser -->
           <div class="loaf-tiles">
-            <a class="loaf-tile" href="/classic-loaf" style="--loaf: #002e89; --i: 0" data-reveal="card">
+            <a class="loaf-tile" href="/classic-loaf" style="--i: 0" data-reveal="card">
               <span class="loaf-tile-media"><img src="/assets/img/loaves/classic-loaf-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-classic-loaf"></span>
               <span class="loaf-tile-name">Classic</span>
               <span class="loaf-tile-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
             </a>
-            <a class="loaf-tile" href="/mediterranean-loaf" style="--loaf: #5e8647; --i: 1" data-reveal="card">
+            <a class="loaf-tile" href="/mediterranean-loaf" style="--i: 1" data-reveal="card">
               <span class="loaf-tile-media"><img src="/assets/img/loaves/mediterranean-loaf-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-mediterranean-loaf"></span>
               <span class="loaf-tile-name">Mediterranean</span>
               <span class="loaf-tile-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
             </a>
-            <a class="loaf-tile" href="/multigrain-loaf" style="--loaf: #8644be; --i: 2" data-reveal="card">
+            <a class="loaf-tile" href="/multigrain-loaf" style="--i: 2" data-reveal="card">
               <span class="loaf-tile-media"><img src="/assets/img/loaves/multigrain-loaf-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-multigrain-loaf"></span>
               <span class="loaf-tile-name">Multigrain</span>
               <span class="loaf-tile-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
             </a>
-            <a class="loaf-tile" href="/whole-wheat-loaf" style="--loaf: #5e1527; --i: 3" data-reveal="card">
+            <a class="loaf-tile" href="/whole-wheat-loaf" style="--i: 3" data-reveal="card">
               <span class="loaf-tile-media"><img src="/assets/img/loaves/whole-wheat-loaf-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-whole-wheat-loaf"></span>
               <span class="loaf-tile-name">Whole Wheat</span>
               <span class="loaf-tile-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
             </a>
-            <a class="loaf-tile" href="/country-bread" style="--loaf: #cb2d2c; --i: 4" data-reveal="card">
+            <a class="loaf-tile" href="/country-bread" style="--i: 4" data-reveal="card">
               <span class="loaf-tile-media"><img src="/assets/img/loaves/country-bread-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-country-bread"></span>
               <span class="loaf-tile-name">Country</span>
               <span class="loaf-tile-go" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></span>
@@ -240,7 +267,7 @@
         <a class="footer-brand" href="/" aria-label="Noble Sourdough, home"><img src="/assets/img/brand/noble-sourdough-logo-stacked-cream.webp" alt="" width="420" height="720" loading="lazy"></a>
         <div class="footer-col">
           <h2>Contact</h2>
-          <address><strong>+971 52 923 1755<br>G05, Al Rawdha, Warsan First, Al Warsan First</strong><br>Dubai, United Arab Emirates<br>PO Box 2334 (Dubai)</address>
+          <address><strong>G05, Al Rawdha, Warsan First, Al Warsan First</strong><br>Dubai, United Arab Emirates<br>PO Box 2334 (Dubai)</address>
         </div>
         <div class="footer-col">
           <h2>Social Media</h2>
@@ -254,6 +281,7 @@
             <li><a href="/catalogue">CATALOGUE</a></li>
             <li><a href="/sourdough">SOURDOUGH</a></li>
             <li><a href="/about">ABOUT</a></li>
+            <li><a href="/our-clients">KEY CUSTOMERS</a></li>
             <li><a href="/contact">CONTACT</a></li>
           </ul>
         </nav>
@@ -265,6 +293,10 @@
       </div>
     </div>
   </footer>
+  <a class="site-help" href="https://wa.me/971529231755" target="_blank" rel="noopener noreferrer" aria-label="Help on WhatsApp (opens in a new tab)">
+    <img src="/assets/img/icon-whatsapp.webp" alt="" width="20" height="20">
+    <span>Help</span>
+  </a>
   <!-- /build:footer -->
 </body>
 </html>

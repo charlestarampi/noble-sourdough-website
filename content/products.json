@@ -18,7 +18,6 @@
       "ingredients": ["White Wheat Flour", "Purified Water", "Water", "Salt", "Yeast", "Rye Flour"],
       "allergens": ["Gluten"],
       "specs": ["Net Weight: 450G", "Product Dimension: 16 × 12 × 12 cm"],
-      "colors": { "page": "#002e89", "button": "#0051e9", "panel_text": "#093fa4", "card": "#2355bb" },
       "canva_media": {
         "photo": "_assets/media/05d9b5ff72d79eda62cdf2c8dd3f96d7.jpg",
         "panel_image": "_assets/media/b927d7231e4298aa19e9e624e7ee16b4.png",
@@ -34,7 +33,6 @@
       "ingredients": ["Flour", "Water", "Salt", "Yeast", "Starter", "Sun dried tomato", "Green Olives", "Oregano"],
       "allergens": ["Gluten"],
       "specs": ["Net Weight: 450G", "Product Dimension: 16 × 12 × 12 cm"],
-      "colors": { "page": "#5e8647", "button": "#71a453", "panel_text": "#5e8647", "card": "#71a453" },
       "canva_media": {
         "photo": "_assets/media/22d15ed7fdfe8d20ce90d2d39bccbb80.jpg",
         "panel_image": "_assets/media/cbb7da35590d670b8f225ccae7f02ec8.png",
@@ -50,7 +48,6 @@
       "ingredients": ["White Wheat Flour", "Purified Water", "Barley Malt Flour", "White Wheat Flour", "Water", "Pumpkin Seeds", "Flaxseeds", "Sunflower Seeds", "Oats", "Black Sesame Seed", "Malt Syrup", "Salt", "Yeast", "Honey", "Rye Flour"],
       "allergens": ["Gluten", "Sesame"],
       "specs": ["Net Weight: 450G", "Product Dimension: 16 × 12 × 12 cm"],
-      "colors": { "page": "#8644be", "button": "#af52fe", "panel_text": "#8644be", "card": "#8644be" },
       "canva_media": {
         "photo": "_assets/media/7b1330d7b1689b3964d3750d51e461a4.jpg",
         "panel_image": "_assets/media/f74d1f92b09fd1cf65d38ea38cc18901.png",
@@ -66,7 +63,6 @@
       "ingredients": ["Flour", "Rye Flour", "Water", "Salt", "Yeast", "Malt", "Starter"],
       "allergens": ["Gluten"],
       "specs": ["Net Weight: 450G", "Product Dimension: 16 × 12 × 12 cm"],
-      "colors": { "page": "#5e1527", "button": "#971535", "panel_text": "#5e1527", "card": "#682636" },
       "canva_media": {
         "photo": "_assets/media/e9625c53ca5ac7c0dec4b91eb4f7986e.jpg",
         "panel_image": "_assets/media/51f4aad23ebd8a91ccd6f99374da7f0d.png",
@@ -82,7 +78,6 @@
       "ingredients": ["Flour", "Rye Flour", "Water", "Salt", "Yeast", "Malt", "Starter"],
       "allergens": ["Gluten"],
       "specs": ["Net Weight: 450G", "Product Dimension: 16 × 12 × 12 cm"],
-      "colors": { "page": "#cb2d2c", "button": "#ff1716", "panel_text": "#ca302e", "card": "#cb2d2c" },
       "canva_media": {
         "photo": "_assets/media/51fff83fad3e438d813b2954facf74bb.jpg",
         "panel_image": "_assets/media/16836698c544727dce7e5f1712bd3806.png",

@@ -28,6 +28,7 @@ import html
 import json
 import re
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,22 +44,75 @@ e = html.escape
 
 # ---------------------------------------------------------------- shared blocks
 
-HEAD = """\
-  <meta name="theme-color" content="#fcf5e6">
+STYLESHEET = "/assets/css/site.css"
+STYLESHEET_BYTES = (PUBLIC / STYLESHEET.lstrip("/")).read_bytes()
+STYLESHEET_VERSION = sha256(STYLESHEET_BYTES).hexdigest()[:12]
+SCRIPT = "/assets/js/site.js"
+SCRIPT_VERSION = sha256((PUBLIC / SCRIPT.lstrip("/")).read_bytes()).hexdigest()[:12]
+THEME_COLOR = re.search(rb"--noble-cream:\s*(#[0-9a-fA-F]{6});", STYLESHEET_BYTES)
+if THEME_COLOR is None:
+    sys.exit(f"{STYLESHEET}: missing Noble Cream theme color")
+HEAD = f"""\
+  <meta name="theme-color" content="{THEME_COLOR[1].decode('ascii')}">
   <link rel="icon" href="/assets/img/favicon.png">
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
-  <link rel="preload" href="/assets/fonts/aboreto/Aboreto-Regular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css">
-  <script src="/assets/js/site.js" defer></script>"""
+  <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{STYLESHEET}?v={STYLESHEET_VERSION}">
+  <script src="{SCRIPT}?v={SCRIPT_VERSION}" defer></script>"""
 
 NAV_ITEMS = [
     ("home", "/", "HOME"),
     ("catalogue", "/catalogue", "CATALOGUE"),
     ("sourdough", "/sourdough", "SOURDOUGH"),
     ("about", "/about", "ABOUT"),
+    ("our-clients", "/our-clients", "KEY CUSTOMERS"),
     ("contact", "/contact", "CONTACT"),
 ]
+
+CLIENT_LOGOS = (
+    ("amazon", "Amazon", 320, 97),
+    ("careem", "Careem", 384, 80),
+    ("dunkin", "Dunkin’", 200, 38),
+    ("talabat", "Talabat", 308, 84),
+    ("noon", "Noon", 320, 149),
+    ("gmg", "GMG", 320, 95),
+    ("geant", "Géant", 520, 128),
+    ("lazy-cat", "Lazy Cat", 429, 250),
+    ("bando", "Bando", 257, 160),
+    ("adnh-stacked", "Abu Dhabi National Hotels", 200, 166),
+    ("eatx-wordmark", "EATX.", 520, 163),
+    ("warehouse-gym-wordmark", "Warehouse Gym", 199, 54),
+    ("kibsons-wordmark", "Kibsons International", 520, 191),
+    ("raiz", "Raíz", 160, 160),
+    ("thrivv", "Thrivv", 320, 148),
+)
+
+HOMEPAGE_CLIENTS = {
+    "amazon", "careem", "dunkin", "talabat", "noon", "gmg", "geant",
+    "lazy-cat", "bando", "eatx-wordmark", "warehouse-gym-wordmark", "kibsons-wordmark",
+}
+
+
+def client_logos_block(homepage=False):
+    cells = []
+    for slug, name, width, height in CLIENT_LOGOS:
+        if homepage and slug not in HOMEPAGE_CLIENTS:
+            continue
+        cell_style = ' class="client-logo-pair-break"' if slug in ("noon", "adnh-stacked") else ""
+        style = ""
+        if width <= 1.1 * height:
+            style = ' class="client-logo-square"'
+        elif slug in ("careem", "kibsons-wordmark", "adnh-stacked"):
+            style = ' class="client-logo-white-matte"'
+        elif slug in ("eatx-wordmark", "warehouse-gym-wordmark"):
+            style = ' class="client-logo-reversed"'
+        cells.append(
+            f'    <li{cell_style}><img{style} src="/assets/img/clients/{slug}.webp" alt="{e(name)}" '
+            f'width="{width}" height="{height}" loading="lazy" decoding="async" '
+            f'data-reveal="client-logo" style="--i: {len(cells)}"></li>'
+        )
+    return '  <ul class="client-logos" role="list">\n' + "\n".join(cells) + '\n  </ul>'
 
 
 def header(current="", theme="light"):
@@ -103,7 +157,7 @@ def footer():
         <a class="footer-brand" href="/" aria-label="Noble Sourdough, home"><img src="/assets/img/brand/noble-sourdough-logo-stacked-cream.webp" alt="" width="420" height="720" loading="lazy"></a>
         <div class="footer-col">
           <h2>Contact</h2>
-          <address><strong>+971 52 923 1755<br>G05, Al Rawdha, Warsan First, Al Warsan First</strong><br>Dubai, United Arab Emirates<br>PO Box 2334 (Dubai)</address>
+          <address><strong>G05, Al Rawdha, Warsan First, Al Warsan First</strong><br>Dubai, United Arab Emirates<br>PO Box 2334 (Dubai)</address>
         </div>
         <div class="footer-col">
           <h2>Social Media</h2>
@@ -124,7 +178,11 @@ def footer():
         <p class="copyright"><img src="/assets/img/icon-copyright.webp" alt="©" width="14" height="14"> 2026 NOBLE BAKERY FZE. All rights reserved.</p>
       </div>
     </div>
-  </footer>"""
+  </footer>
+  <a class="site-help" href="https://wa.me/971529231755" target="_blank" rel="noopener noreferrer" aria-label="Help on WhatsApp (opens in a new tab)">
+    <img src="/assets/img/icon-whatsapp.webp" alt="" width="20" height="20">
+    <span>Help</span>
+  </a>"""
 
 
 ALLERGEN_ICONS = {"Gluten": "allergen-gluten", "Sesame": "allergen-sesame"}
@@ -313,14 +371,14 @@ def range_block(products, variant="full"):
     for i, p in enumerate(data["products"]):
         if variant == "teaser":
             items.append(f"""\
-        <a class="loaf-tile" href="/{p['id']}" style="--loaf: {p['colors']['page']}; --i: {i}" data-reveal="card">
+        <a class="loaf-tile" href="/{p['id']}" style="--i: {i}" data-reveal="card">
           <span class="loaf-tile-media"><img src="/assets/img/loaves/{p['id']}-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-{p['id']}"></span>
           <span class="loaf-tile-name">{e(p['card_name'].title())}</span>
           <span class="loaf-tile-go" aria-hidden="true">{ARROW_UPRIGHT}</span>
         </a>""")
         else:
             items.append(f"""\
-        <article class="range-item" style="--loaf: {p['colors']['page']}">
+        <article class="range-item">
           <a class="range-media" href="/{p['id']}" tabindex="-1" aria-hidden="true" data-reveal="mask">
             <img src="/assets/img/loaves/{p['id']}-card.webp" alt="" width="900" height="600" loading="lazy" style="view-transition-name: loaf-{p['id']}">
           </a>
@@ -353,7 +411,7 @@ def product_page(template, p, data):
     li = lambda items: "\n".join(f"              <li>{e(x)}</li>" for x in items)
     others = [o for o in data["products"] if o["id"] != p["id"]]
     more = "\n".join(
-        f'          <a class="more-item" href="/{o["id"]}" style="--loaf: {o["colors"]["page"]}">'
+        f'          <a class="more-item" href="/{o["id"]}">'
         f'<img src="/assets/img/loaves/{o["id"]}-card.webp" alt="" width="900" height="600" loading="lazy">'
         f'<span>{e(o["page_title"])}</span></a>' for o in others)
     values = {
@@ -366,7 +424,6 @@ def product_page(template, p, data):
         "allergen_list": e(", ".join(p["allergens"])),
         "specs": li(p["specs"]),
         "spec_lines": "".join(f"<li>{e(s)}</li>" for s in p["specs"]),
-        "color_loaf": p["colors"]["page"],
         "ingredient_columns": "2",
         "more": more,
     }
@@ -396,6 +453,8 @@ def fill_blocks(text, products, catalogue, page):
             body = categories_block(catalogue)
         elif name == "catalogue":
             body = catalogue_block(catalogue)
+        elif name == "clientlogos":
+            body = client_logos_block(homepage=arg == "home")
         elif name == "catstats":
             cats = categories(catalogue)
             body = (f'  <div class="cat-stats" data-reveal="fade" style="--i: 2">\n'
@@ -413,7 +472,7 @@ def fill_blocks(text, products, catalogue, page):
     return MARKER.sub(repl, text)
 
 
-REQUIRED = ["id", "page_title", "heading", "card_name", "description", "ingredients", "allergens", "specs", "colors"]
+REQUIRED = ["id", "page_title", "heading", "card_name", "description", "ingredients", "allergens", "specs"]
 
 
 def load_products():
@@ -487,7 +546,7 @@ OUTLINE = ROOT / "reference" / "live-site-outline.json"
 # Retired copy and superseded sliced loaf dimensions still appear in the production snapshot.
 REMOVED_LIVE_COPY = {
     "/": {"catering", "(coming soon)", "honesty counter"},
-    "/about": {"honesty counter", "our store", "we have honesty counter"},
+    "/about": {"honesty counter", "our store", "we have honesty counter", "talk to matthew?"},
     "/sourdough": {"catering", "honesty counter"},
     "/contact": {"catering", "honesty counter"},
     "/classic-loaf": {"product dimension: 12 x 12cm"},
@@ -537,7 +596,8 @@ def missing_live_text(pages):
         for section in live["sections"]:
             for el in section["elements"]:
                 collect(el)
-        expected = lines - REMOVED_LIVE_COPY.get(live["url"], set())
+        # The shared phone number from the old footer now appears only in the Help URL.
+        expected = lines - REMOVED_LIVE_COPY.get(live["url"], set()) - {"+971 52 923 1755"}
         lacking = sorted(line for line in expected if line not in ours)
         if lacking:
             report[live["url"]] = lacking
