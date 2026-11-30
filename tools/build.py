@@ -72,7 +72,7 @@ NAV_ITEMS = [
 
 CLIENT_LOGOS = (
     ("amazon", "Amazon", 320, 97),
-    ("careem", "Careem", 384, 80),
+    ("careem-partner", "Careem", 546, 168),
     ("dunkin", "Dunkin’", 200, 38),
     ("talabat", "Talabat", 308, 84),
     ("noon", "Noon", 320, 149),
@@ -80,31 +80,31 @@ CLIENT_LOGOS = (
     ("geant", "Géant", 520, 128),
     ("lazy-cat", "Lazy Cat", 429, 250),
     ("bando", "Bando", 257, 160),
-    ("adnh-stacked", "Abu Dhabi National Hotels", 200, 166),
-    ("eatx-wordmark", "EATX.", 520, 163),
-    ("warehouse-gym-wordmark", "Warehouse Gym", 199, 54),
     ("kibsons-wordmark", "Kibsons International", 520, 191),
+    ("adnh-stacked", "Abu Dhabi National Hotels", 200, 166),
+    ("food-nation", "Food Nation", 193, 185),
+    ("warehouse-gym-wordmark", "Warehouse Gym", 199, 54),
+    ("eatx-partner", "EATX.", 511, 199),
+    ("tom-and-serg", "Tom & Serg", 410, 70),
+    ("the-sum-of-us", "The Sum of Us", 314, 314),
+    ("common-grounds", "Common Grounds", 406, 410),
     ("raiz", "Raíz", 160, 160),
     ("thrivv", "Thrivv", 320, 148),
 )
 
-HOMEPAGE_CLIENTS = {
-    "amazon", "careem", "dunkin", "talabat", "noon", "gmg", "geant",
-    "lazy-cat", "bando", "eatx-wordmark", "warehouse-gym-wordmark", "kibsons-wordmark",
-}
-
-
 def client_logos_block(homepage=False):
     cells = []
     for slug, name, width, height in CLIENT_LOGOS:
-        if homepage and slug not in HOMEPAGE_CLIENTS:
+        if homepage and slug in ("raiz", "thrivv"):
             continue
         style = ""
         if width <= 1.1 * height:
             style = ' class="client-logo-square"'
-        elif slug in ("careem", "kibsons-wordmark", "adnh-stacked"):
+        elif slug == "careem-partner":
+            style = ' class="client-logo-careem"'
+        elif slug in ("kibsons-wordmark", "adnh-stacked"):
             style = ' class="client-logo-white-matte"'
-        elif slug in ("eatx-wordmark", "warehouse-gym-wordmark"):
+        elif slug == "warehouse-gym-wordmark":
             style = ' class="client-logo-reversed"'
         cells.append(
             f'    <li><img{style} src="/assets/img/clients/{slug}.webp" alt="{e(name)}" '
