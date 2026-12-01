@@ -13,8 +13,10 @@
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css?v=7c4a115a183a">
+  <link rel="stylesheet" href="/assets/css/lenis.css" media="(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)">
+  <link rel="stylesheet" href="/assets/css/site.css?v=e8bde3ada2dd">
   <script src="/assets/js/site.js?v=ed57131e28e5" defer></script>
+  <script type="module" src="/assets/js/editorial-motion.js?v=b8f8c3065fbb"></script>
   <!-- /build:head -->
 </head>
 <body>
@@ -23,8 +25,8 @@
   <header class="site-header" data-header data-theme="light">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
-        <img class="brand-blue" src="/assets/img/brand/noble-sourdough-logo-horizontal-blue.webp" alt="" width="720" height="290">
-        <img class="brand-cream" src="/assets/img/brand/noble-sourdough-logo-horizontal-cream.webp" alt="" width="720" height="290">
+        <img class="brand-blue" src="/assets/img/brand/noble-icon-blue.webp" alt="" width="545" height="720">
+        <img class="brand-cream" src="/assets/img/brand/noble-icon-cream.webp" alt="" width="545" height="720">
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="visually-hidden">Menu</span><span class="menu-lines" aria-hidden="true"></span>
@@ -45,7 +47,7 @@
 
   <main id="main-content" tabindex="-1" class="contact-page">
     <div class="contact-panel">
-      <h1 class="display" data-reveal="fade">Contact us!</h1>
+      <h1 class="display">Contact us!</h1>
       <div class="contact-layout">
         <div class="contact-sidebar">
           <div class="contact-enquiries">
@@ -65,7 +67,8 @@
           <address class="contact-address">
             G05, Al Rawdha, Warsan First, Al Warsan First<br>
             Dubai, United Arab Emirates<br>
-            PO Box 2334 (Dubai)
+            PO Box 2334 (Dubai)<br>
+            <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=G05%20Al%20Rawdha%20Warsan%20First%20Dubai">View address on map <span aria-hidden="true">↗</span></a>
           </address>
         </div>
 
@@ -95,6 +98,7 @@
   <!-- build:footer -->
   <footer class="site-footer">
     <div class="wrap">
+      <p class="footer-word" aria-hidden="true">Better Bread Everyday</p>
       <div class="footer-top">
         <a class="footer-brand" href="/" aria-label="Noble Sourdough, home"><img src="/assets/img/brand/noble-sourdough-logo-stacked-cream.webp" alt="" width="420" height="720" loading="lazy"></a>
         <div class="footer-col">
@@ -118,7 +122,6 @@
           </ul>
         </nav>
       </div>
-      <p class="footer-word" aria-hidden="true" data-reveal="rise">Better Bread Everyday</p>
       <div class="footer-bottom">
         <p class="legal">Privacy Policy | Terms &amp; Conditions</p>
         <p class="copyright"><img src="/assets/img/icon-copyright.webp" alt="©" width="14" height="14"> 2026 NOBLE BAKERY FZE. All rights reserved.</p>

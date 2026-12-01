@@ -13,8 +13,10 @@
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css?v=7c4a115a183a">
+  <link rel="stylesheet" href="/assets/css/lenis.css" media="(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)">
+  <link rel="stylesheet" href="/assets/css/site.css?v=e8bde3ada2dd">
   <script src="/assets/js/site.js?v=ed57131e28e5" defer></script>
+  <script type="module" src="/assets/js/editorial-motion.js?v=b8f8c3065fbb"></script>
   <!-- /build:head -->
 </head>
 <body>
@@ -23,8 +25,8 @@
   <header class="site-header" data-header data-theme="light">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
-        <img class="brand-blue" src="/assets/img/brand/noble-sourdough-logo-horizontal-blue.webp" alt="" width="720" height="290">
-        <img class="brand-cream" src="/assets/img/brand/noble-sourdough-logo-horizontal-cream.webp" alt="" width="720" height="290">
+        <img class="brand-blue" src="/assets/img/brand/noble-icon-blue.webp" alt="" width="545" height="720">
+        <img class="brand-cream" src="/assets/img/brand/noble-icon-cream.webp" alt="" width="545" height="720">
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="visually-hidden">Menu</span><span class="menu-lines" aria-hidden="true"></span>
@@ -48,14 +50,14 @@
       <div class="about-hero-grid">
         <div>
           <p class="eyebrow" data-reveal="fade">ABOUT</p>
-          <h1 class="display" data-split>Better bread <span class="accent">everyday</span></h1>
+          <h1 class="about-badge-title"><img src="/assets/img/brand/better-bread-everyday-badge.svg" alt="Better Bread Everyday!" width="728" height="384"></h1>
           <p class="lead" data-reveal="fade" style="--i: 3">Every bread is shaped by time, care, and skilled hands. No shortcuts, no compromises. At Noble Bakery, we honor the craft of baking with patience, integrity, and honest flavor, grounded in tradition while embracing the future.</p>
           <div class="actions" data-reveal="fade" style="--i: 5">
             <a class="btn btn--solid" href="/contact">Contact the bakery</a>
           </div>
         </div>
         <div class="about-video" data-reel data-reveal="mask">
-          <video src="/assets/video/about.mp4" aria-label="Video from the Noble bakery" controls preload="none" playsinline poster="/assets/img/bakery/img-001-sm.webp" width="720" height="1280"></video>
+          <video src="/assets/video/about.mp4" aria-label="Video from the Noble bakery" controls preload="none" playsinline poster="/assets/video/about-cover.webp" width="720" height="1280"></video>
           <button class="reel-play about-video-play" type="button" aria-label="Play the Noble bakery video" hidden>
             <span class="circle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></span>
           </button>
@@ -115,9 +117,9 @@
 
     <section class="wrap" aria-label="The bakery">
       <div class="mosaic">
-        <figure class="m1" data-reveal="mask"><img src="/assets/img/bakery/img-005.webp" srcset="/assets/img/bakery/img-005-sm.webp 800w, /assets/img/bakery/img-005.webp 1600w" sizes="(max-width: 760px) 100vw, 42vw" alt="A Noble baker behind a row of freshly baked loaves under a Freshly Baked Loaves sign" width="1600" height="2000" loading="lazy"></figure>
-        <figure class="m2" data-reveal="mask"><img src="/assets/img/bakery/img-002.webp" srcset="/assets/img/bakery/img-002-sm.webp 800w, /assets/img/bakery/img-002.webp 1600w" sizes="(max-width: 760px) 58vw, 33vw" alt="Shelves of sourdough loaves" width="1600" height="2000" loading="lazy"></figure>
-        <figure class="m3" data-reveal="mask"><img src="/assets/img/bakery/img-004.webp" srcset="/assets/img/bakery/img-004-sm.webp 800w, /assets/img/bakery/img-004.webp 1600w" sizes="(max-width: 760px) 42vw, 25vw" alt="Golden bread rolls on a baking tray" width="1600" height="2400" loading="lazy"></figure>
+        <figure class="m1" data-reveal="mask"><img src="/assets/img/bakery/img-005.webp" srcset="/assets/img/bakery/img-005-sm.webp 800w, /assets/img/bakery/img-005.webp 1600w" sizes="(max-width: 760px) 50vw, 42vw" alt="A Noble baker behind a row of freshly baked loaves under a Freshly Baked Loaves sign" width="1600" height="2000" loading="lazy"></figure>
+        <figure class="m2" data-reveal="mask"><img src="/assets/img/bakery/img-002.webp" srcset="/assets/img/bakery/img-002-sm.webp 800w, /assets/img/bakery/img-002.webp 1600w" sizes="(max-width: 760px) 50vw, 33vw" alt="Shelves of sourdough loaves" width="1600" height="2000" loading="lazy"></figure>
+        <figure class="m3" data-reveal="mask"><img src="/assets/img/bakery/img-004.webp" srcset="/assets/img/bakery/img-004-sm.webp 800w, /assets/img/bakery/img-004.webp 1600w" sizes="(max-width: 760px) 100vw, 25vw" alt="Golden bread rolls on a baking tray" width="1600" height="2400" loading="lazy"></figure>
       </div>
     </section>
 
@@ -133,6 +135,7 @@
   <!-- build:footer -->
   <footer class="site-footer">
     <div class="wrap">
+      <p class="footer-word" aria-hidden="true">Better Bread Everyday</p>
       <div class="footer-top">
         <a class="footer-brand" href="/" aria-label="Noble Sourdough, home"><img src="/assets/img/brand/noble-sourdough-logo-stacked-cream.webp" alt="" width="420" height="720" loading="lazy"></a>
         <div class="footer-col">
@@ -156,7 +159,6 @@
           </ul>
         </nav>
       </div>
-      <p class="footer-word" aria-hidden="true" data-reveal="rise">Better Bread Everyday</p>
       <div class="footer-bottom">
         <p class="legal">Privacy Policy | Terms &amp; Conditions</p>
         <p class="copyright"><img src="/assets/img/icon-copyright.webp" alt="©" width="14" height="14"> 2026 NOBLE BAKERY FZE. All rights reserved.</p>

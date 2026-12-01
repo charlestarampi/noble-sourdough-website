@@ -9,6 +9,12 @@
       position: fixed; inset: 0; z-index: 100;
       display: grid; place-items: center; overflow: hidden; isolation: isolate; background: var(--noble-blue, #2c4497);
     }
+    .intro-skip {
+      position: absolute; z-index: 1; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+      min-height: 44px; padding: 8px 16px; border: 1px solid currentColor; border-radius: 999px;
+      background: transparent; color: var(--noble-cream); cursor: pointer;
+    }
+    .intro-skip:focus-visible { outline-color: var(--noble-yellow); }
     .intro-video { position: absolute; width: 1px; height: 1px; opacity: 0; }
     .intro-art { display: block; width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; }
     /* The artwork fills 59% of the video frame and 85% of the SVG viewBox. */
@@ -17,12 +23,10 @@
     .home-intro-static .intro-lockup { display: block; }
 
     /* Start the homepage's existing entrance during the dissolve. */
-    .home-intro-active:not(.home-intro-exiting) .hero [data-reveal].is-in,
     .home-intro-active:not(.home-intro-exiting) .site-help::after { animation: none; }
-    .home-intro-active:not(.home-intro-exiting) .hero-badge svg { animation-play-state: paused; }
 
-    .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 460ms cubic-bezier(0.42, 0, 0.25, 1) both; }
-    .home-intro-exiting .intro-art, .home-intro-exiting .intro-lockup { animation: intro-art-out 320ms ease-in-out both; }
+    .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 300ms cubic-bezier(0.42, 0, 0.25, 1) both; }
+    .home-intro-exiting .intro-art, .home-intro-exiting .intro-lockup { animation: intro-art-out 230ms ease-in-out both; }
 
     @keyframes intro-exit { to { opacity: 0; visibility: hidden; } }
     @keyframes intro-art-out { to { opacity: 0; transform: translateY(-8px) scale(0.97); } }
@@ -110,7 +114,7 @@
       }
 
       const root = document.documentElement;
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const lifecycle = new AbortController();
       const options = { signal: lifecycle.signal };
       let content, video, startTimer, holdTimer, frameRequest;
@@ -147,7 +151,7 @@
       };
 
       // The homepage remains available if playback starts late or stalls.
-      const failSafe = setTimeout(finish, reduce ? 400 : 7000);
+      const failSafe = setTimeout(finish, 3100);
       document.addEventListener("DOMContentLoaded", () => {
         if (finished) {
           document.getElementById("home-intro")?.remove();
@@ -156,10 +160,7 @@
         content = document.getElementById("home-content");
         content.inert = true;
         root.classList.add("home-intro-ready");
-        if (reduce) {
-          showStatic();
-          return;
-        }
+        document.querySelector(".intro-skip").addEventListener("click", finish, options);
 
         video = document.querySelector("#home-intro .intro-video");
         const canvas = document.querySelector("#home-intro .intro-art");
@@ -191,12 +192,14 @@
         };
         // The lockup is complete at 3 seconds. Keep a short hold before revealing the page.
         video.addEventListener("timeupdate", () => {
-          if (video.currentTime >= 3.6) exit();
+          if (video.currentTime >= 3.13) exit();
         }, options);
         video.addEventListener("ended", exit, options);
         video.addEventListener("error", showStatic, options);
-        startTimer = setTimeout(showStatic, 1300);
+        startTimer = setTimeout(showStatic, 850);
         video.muted = true;
+        video.defaultPlaybackRate = 1.65;
+        video.playbackRate = 1.65;
         video.src = video.dataset.src;
         video.play().then(() => {
           if (!finished && !root.classList.contains("home-intro-static") && !root.classList.contains("home-intro-exiting")) {

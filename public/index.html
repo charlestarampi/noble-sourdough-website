@@ -7,6 +7,7 @@
   <meta property="og:title" content="Noble Sourdough | Better Bread Everyday">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://noblesourdough.com/">
+  <link rel="preload" as="image" imagesrcset="/assets/img/bakery/sourdough-rack-007-480.webp 480w, /assets/img/bakery/sourdough-rack-007-880.webp 880w, /assets/img/bakery/sourdough-rack-007-1600.webp 1600w" imagesizes="(max-width: 680px) 92vw, (min-width: 1488px) 825px, 57vw" fetchpriority="high">
   <!-- build:introhead -->
   <style>
     #home-intro { display: none; }
@@ -19,6 +20,12 @@
       position: fixed; inset: 0; z-index: 100;
       display: grid; place-items: center; overflow: hidden; isolation: isolate; background: var(--noble-blue, #2c4497);
     }
+    .intro-skip {
+      position: absolute; z-index: 1; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+      min-height: 44px; padding: 8px 16px; border: 1px solid currentColor; border-radius: 999px;
+      background: transparent; color: var(--noble-cream); cursor: pointer;
+    }
+    .intro-skip:focus-visible { outline-color: var(--noble-yellow); }
     .intro-video { position: absolute; width: 1px; height: 1px; opacity: 0; }
     .intro-art { display: block; width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; }
     /* The artwork fills 59% of the video frame and 85% of the SVG viewBox. */
@@ -27,12 +34,10 @@
     .home-intro-static .intro-lockup { display: block; }
 
     /* Start the homepage's existing entrance during the dissolve. */
-    .home-intro-active:not(.home-intro-exiting) .hero [data-reveal].is-in,
     .home-intro-active:not(.home-intro-exiting) .site-help::after { animation: none; }
-    .home-intro-active:not(.home-intro-exiting) .hero-badge svg { animation-play-state: paused; }
 
-    .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 460ms cubic-bezier(0.42, 0, 0.25, 1) both; }
-    .home-intro-exiting .intro-art, .home-intro-exiting .intro-lockup { animation: intro-art-out 320ms ease-in-out both; }
+    .home-intro-active.home-intro-exiting #home-intro { animation: intro-exit 300ms cubic-bezier(0.42, 0, 0.25, 1) both; }
+    .home-intro-exiting .intro-art, .home-intro-exiting .intro-lockup { animation: intro-art-out 230ms ease-in-out both; }
 
     @keyframes intro-exit { to { opacity: 0; visibility: hidden; } }
     @keyframes intro-art-out { to { opacity: 0; transform: translateY(-8px) scale(0.97); } }
@@ -120,7 +125,7 @@
       }
 
       const root = document.documentElement;
-      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const lifecycle = new AbortController();
       const options = { signal: lifecycle.signal };
       let content, video, startTimer, holdTimer, frameRequest;
@@ -157,7 +162,7 @@
       };
 
       // The homepage remains available if playback starts late or stalls.
-      const failSafe = setTimeout(finish, reduce ? 400 : 7000);
+      const failSafe = setTimeout(finish, 3100);
       document.addEventListener("DOMContentLoaded", () => {
         if (finished) {
           document.getElementById("home-intro")?.remove();
@@ -166,10 +171,7 @@
         content = document.getElementById("home-content");
         content.inert = true;
         root.classList.add("home-intro-ready");
-        if (reduce) {
-          showStatic();
-          return;
-        }
+        document.querySelector(".intro-skip").addEventListener("click", finish, options);
 
         video = document.querySelector("#home-intro .intro-video");
         const canvas = document.querySelector("#home-intro .intro-art");
@@ -201,12 +203,14 @@
         };
         // The lockup is complete at 3 seconds. Keep a short hold before revealing the page.
         video.addEventListener("timeupdate", () => {
-          if (video.currentTime >= 3.6) exit();
+          if (video.currentTime >= 3.13) exit();
         }, options);
         video.addEventListener("ended", exit, options);
         video.addEventListener("error", showStatic, options);
-        startTimer = setTimeout(showStatic, 1300);
+        startTimer = setTimeout(showStatic, 850);
         video.muted = true;
+        video.defaultPlaybackRate = 1.65;
+        video.playbackRate = 1.65;
         video.src = video.dataset.src;
         video.play().then(() => {
           if (!finished && !root.classList.contains("home-intro-static") && !root.classList.contains("home-intro-exiting")) {
@@ -232,16 +236,19 @@
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/site.css?v=7c4a115a183a">
+  <link rel="stylesheet" href="/assets/css/lenis.css" media="(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)">
+  <link rel="stylesheet" href="/assets/css/site.css?v=e8bde3ada2dd">
   <script src="/assets/js/site.js?v=ed57131e28e5" defer></script>
+  <script type="module" src="/assets/js/editorial-motion.js?v=b8f8c3065fbb"></script>
   <!-- /build:head -->
 </head>
 <body>
   <!-- build:intro -->
-  <div id="home-intro" aria-hidden="true">
-    <video class="intro-video" data-src="/assets/video/noble-sourdough-logo-animation.mp4" width="1920" height="1080" preload="none" muted playsinline disablepictureinpicture></video>
-    <canvas class="intro-art"></canvas>
-    <svg viewBox="0 0 1366 768" xmlns="http://www.w3.org/2000/svg" class="intro-lockup" fill="#fcf5e6">
+  <div id="home-intro">
+    <button class="intro-skip" type="button">Skip intro</button>
+    <video aria-hidden="true" class="intro-video" data-src="/assets/video/noble-sourdough-logo-animation.mp4" width="1920" height="1080" preload="none" muted playsinline disablepictureinpicture></video>
+    <canvas aria-hidden="true" class="intro-art"></canvas>
+    <svg aria-hidden="true" viewBox="0 0 1366 768" xmlns="http://www.w3.org/2000/svg" class="intro-lockup" fill="#fcf5e6">
         <g>
           <path d="M346.37,618.81c-19.91,5.61-45.59,3.35-62.22-9.96-4.08-3.26-6.85-7.18-9.04-12.24-2.58,6.07-6.5,10.75-11.88,14.29-16.31,10.78-40.13,13.5-58.67,8.1-16.03-4.67-31.74-17.69-37.06-33.99,11.8,10.87,25.79,14.72,40.34,6.66,4.09-2.36,7.65-5.35,10.98-8.83,9.73-10.17,23.19-14.41,37.22-12.26,7.45,1.13,14.17,4.19,18.99,10.24,6.47-7.88,16.37-10.63,25.84-10.74,11.26-.13,21.48,3.85,29.38,11.84,1.86,1.88,3.61,3.72,5.72,5.42,13.88,12.69,33.11,10.95,46.08-2.26C378.04,601.08,361.44,614.57,346.37,618.81Z" />
           <path d="M406.9,394.23c15.25,3.21,39.73,7.85,50.36,18.15,3.76,3.64,3.76,8.84-.19,12.43-5.33,4.86-11.84,7.87-18.94,10.21-19.99,6.57-40.09,10.24-61.14,12.81-69.89,8.5-150.95,8.18-220.13-4.42-11.36-2.07-55.66-11.22-54.46-25.77,1.11-13.27,42.1-21.91,53.52-23.55-5.25,8.8-7.68,19.19,1.07,25.27,15.52,10.78,52.84,15.84,72.27,17.46,32.61,2.71,64.49,2.87,97.05.55,20.68-1.48,60.81-6.43,77.93-17.02C414.7,413.87,411.14,403.72,406.9,394.23Z" />
@@ -300,8 +307,8 @@
   <header class="site-header" data-header data-theme="light">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
-        <img class="brand-blue" src="/assets/img/brand/noble-sourdough-logo-horizontal-blue.webp" alt="" width="720" height="290">
-        <img class="brand-cream" src="/assets/img/brand/noble-sourdough-logo-horizontal-cream.webp" alt="" width="720" height="290">
+        <img class="brand-blue" src="/assets/img/brand/noble-icon-blue.webp" alt="" width="545" height="720">
+        <img class="brand-cream" src="/assets/img/brand/noble-icon-cream.webp" alt="" width="545" height="720">
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="visually-hidden">Menu</span><span class="menu-lines" aria-hidden="true"></span>
@@ -321,29 +328,20 @@
   <!-- /build:header -->
 
   <main id="main-content" tabindex="-1">
-    <section class="hero">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow" data-reveal="fade">Noble Sourdough</p>
-          <h1 class="hero-lockup" data-reveal="fade"><img src="/assets/img/brand/better-bread-everyday-badge.svg" alt="Better Bread Everyday!" width="728" height="384"></h1>
-          <p class="lead" data-reveal="fade" style="--i: 3">Crafted with natural fermentation, giving them a crisp crust and a soft, tangy crumb.</p>
-          <p class="hero-location">Dubai, United Arab Emirates</p>
-          <div class="actions">
-            <a class="btn btn--solid" href="#order"><span>ORDER HERE!</span></a>
-            <a class="link-arrow" href="/catalogue"><span>B2B CATALOGUE</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></a>
-          </div>
-        </div>
-        <div class="hero-media-wrap">
-          <div class="hero-media">
-            <img src="/assets/img/bakery/img-002.webp" srcset="/assets/img/bakery/img-002-sm.webp 800w, /assets/img/bakery/img-002.webp 1600w" sizes="(max-width: 900px) 100vw, 46vw" alt="Freshly baked Noble sourdough loaves cooling on bakery racks" width="1600" height="2000" fetchpriority="high">
-          </div>
-          <div class="hero-badge" data-reveal="fade" style="--i: 6">
-            <div class="badge" aria-hidden="true">
-              <svg viewBox="0 0 120 120">
-                <defs><path id="badge-circle" d="M60 14a46 46 0 1 1 0 92a46 46 0 1 1 0 -92"/></defs>
-                <text><textPath href="#badge-circle" textLength="287" lengthAdjust="spacing">Better Bread Everyday · Better Bread Everyday ·</textPath></text>
-              </svg>
-              <img src="/assets/img/brand/noble-icon-cream.webp" alt="" width="60" height="80">
+    <section class="hero" aria-labelledby="bakery-name">
+      <div class="wrap">
+        <h1 id="bakery-name" class="bakery-masthead">
+          <img src="/assets/img/brand/noble-sourdough-bread-bag-logo.svg" alt="Noble Sourdough" width="1132" height="670">
+        </h1>
+        <div class="bakery-spread">
+          <figure class="bakery-cover">
+            <img src="/assets/img/bakery/sourdough-rack-007-880.webp" srcset="/assets/img/bakery/sourdough-rack-007-480.webp 480w, /assets/img/bakery/sourdough-rack-007-880.webp 880w, /assets/img/bakery/sourdough-rack-007-1600.webp 1600w" sizes="(max-width: 680px) 92vw, (min-width: 1488px) 825px, 57vw" alt="Rows of flour-dusted sourdough loaves with scored crusts on a bakery rack" width="1600" height="800" fetchpriority="high">
+          </figure>
+          <div class="bakery-caption on-dark">
+            <p class="lead">Crafted with natural fermentation, giving them a crisp crust and a soft, tangy crumb.</p>
+            <div class="actions">
+              <a class="btn btn--solid" href="#order">Order here!</a>
+              <a class="link-arrow" href="/catalogue">B2B catalogue <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </div>
@@ -529,6 +527,8 @@
           <li><img src="/assets/img/clients/tom-and-serg.webp" alt="Tom &amp; Serg" width="410" height="70" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 14"></li>
           <li><img class="client-logo-square" src="/assets/img/clients/the-sum-of-us.webp" alt="The Sum of Us" width="314" height="314" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 15"></li>
           <li><img class="client-logo-square" src="/assets/img/clients/common-grounds.webp" alt="Common Grounds" width="406" height="410" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 16"></li>
+          <li><img class="client-logo-square" src="/assets/img/clients/raiz.webp" alt="Raíz" width="160" height="160" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 17"></li>
+          <li><img src="/assets/img/clients/thrivv.webp" alt="Thrivv" width="320" height="148" loading="lazy" decoding="async" data-reveal="client-logo" style="--i: 18"></li>
         </ul>
         <!-- /build:clientlogos -->
       </div>
@@ -601,10 +601,10 @@
 
     <section class="section wrap" aria-label="The bakery">
       <div class="mosaic">
-        <figure class="m1" data-reveal="mask"><img src="/assets/img/bakery/img-001.webp" srcset="/assets/img/bakery/img-001-sm.webp 800w, /assets/img/bakery/img-001.webp 1600w" sizes="(max-width: 760px) 100vw, 42vw" alt="A baker sliding sourdough loaves out of the oven under a Better Bread Everyday sign" width="1600" height="2000" loading="lazy" data-parallax="0.04"></figure>
-        <figure class="m2" data-reveal="mask"><img src="/assets/img/bakery/img-003.webp" srcset="/assets/img/bakery/img-003-sm.webp 800w, /assets/img/bakery/img-003.webp 1600w" sizes="(max-width: 760px) 58vw, 33vw" alt="A Noble baker holding a tray of fresh bread rolls" width="1600" height="2400" loading="lazy"></figure>
-        <figure class="m3" data-reveal="mask"><img src="/assets/img/bakery/img-004.webp" srcset="/assets/img/bakery/img-004-sm.webp 800w, /assets/img/bakery/img-004.webp 1600w" sizes="(max-width: 760px) 42vw, 25vw" alt="Golden bread rolls on a baking tray" width="1600" height="2400" loading="lazy"></figure>
-        <figure class="m4" data-reveal="mask"><img src="/assets/img/bakery/img-006.webp" srcset="/assets/img/bakery/img-006-sm.webp 800w, /assets/img/bakery/img-006.webp 1600w" sizes="25vw" alt="Tall sliced sourdough loaves fresh from the tins" width="1600" height="2400" loading="lazy"></figure>
+        <figure class="m1" data-reveal="mask"><img src="/assets/img/bakery/img-001.webp" srcset="/assets/img/bakery/img-001-sm.webp 800w, /assets/img/bakery/img-001.webp 1600w" sizes="(max-width: 760px) 50vw, 42vw" alt="A baker sliding sourdough loaves out of the oven under a Better Bread Everyday sign" width="1600" height="2000" loading="lazy" data-parallax="0.04"></figure>
+        <figure class="m2" data-reveal="mask"><img src="/assets/img/bakery/img-003.webp" srcset="/assets/img/bakery/img-003-sm.webp 800w, /assets/img/bakery/img-003.webp 1600w" sizes="(max-width: 760px) 50vw, 33vw" alt="A Noble baker holding a tray of fresh bread rolls" width="1600" height="2400" loading="lazy"></figure>
+        <figure class="m3" data-reveal="mask"><img src="/assets/img/bakery/img-004.webp" srcset="/assets/img/bakery/img-004-sm.webp 800w, /assets/img/bakery/img-004.webp 1600w" sizes="(max-width: 760px) 50vw, 25vw" alt="Golden bread rolls on a baking tray" width="1600" height="2400" loading="lazy"></figure>
+        <figure class="m4" data-reveal="mask"><img src="/assets/img/bakery/img-006.webp" srcset="/assets/img/bakery/img-006-sm.webp 800w, /assets/img/bakery/img-006.webp 1600w" sizes="(max-width: 760px) 50vw, 25vw" alt="Tall sliced sourdough loaves fresh from the tins" width="1600" height="2400" loading="lazy"></figure>
       </div>
     </section>
 
@@ -613,6 +613,7 @@
   <!-- build:footer -->
   <footer class="site-footer">
     <div class="wrap">
+      <p class="footer-word" aria-hidden="true">Better Bread Everyday</p>
       <div class="footer-top">
         <a class="footer-brand" href="/" aria-label="Noble Sourdough, home"><img src="/assets/img/brand/noble-sourdough-logo-stacked-cream.webp" alt="" width="420" height="720" loading="lazy"></a>
         <div class="footer-col">
@@ -636,7 +637,6 @@
           </ul>
         </nav>
       </div>
-      <p class="footer-word" aria-hidden="true" data-reveal="rise">Better Bread Everyday</p>
       <div class="footer-bottom">
         <p class="legal">Privacy Policy | Terms &amp; Conditions</p>
         <p class="copyright"><img src="/assets/img/icon-copyright.webp" alt="©" width="14" height="14"> 2026 NOBLE BAKERY FZE. All rights reserved.</p>

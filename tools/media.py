@@ -132,6 +132,20 @@ def bakery():
     print("bakery photos: done")
 
 
+def bakery_cover():
+    """Crop the rack photograph for the wide homepage spread before encoding it."""
+    source = CONTENT / "images" / "IMG-007.jpg"
+    if not source.exists():
+        return
+    with Image.open(source) as original:
+        image = on_white(original)
+        for width in (480, 880, 1600):
+            target = ASSETS / "img" / "bakery" / f"sourdough-rack-007-{width}.webp"
+            if newer(source, target):
+                cover = ImageOps.fit(image, (width, width // 2), method=Image.LANCZOS, centering=(0.5, 0.52))
+                save_webp(cover, target, quality=79)
+
+
 def trimmed(path):
     im = Image.open(path).convert("RGBA")
     return im.crop(im.getchannel("A").getbbox())
@@ -180,5 +194,6 @@ if __name__ == "__main__":
     catalogue()
     values()
     bakery()
+    bakery_cover()
     brand()
     fonts()

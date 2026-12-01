@@ -49,6 +49,8 @@ STYLESHEET_BYTES = (PUBLIC / STYLESHEET.lstrip("/")).read_bytes()
 STYLESHEET_VERSION = sha256(STYLESHEET_BYTES).hexdigest()[:12]
 SCRIPT = "/assets/js/site.js"
 SCRIPT_VERSION = sha256((PUBLIC / SCRIPT.lstrip("/")).read_bytes()).hexdigest()[:12]
+MOTION = "/assets/js/editorial-motion.js"
+MOTION_VERSION = sha256((PUBLIC / MOTION.lstrip("/")).read_bytes()).hexdigest()[:12]
 THEME_COLOR = re.search(rb"--noble-cream:\s*(#[0-9a-fA-F]{6});", STYLESHEET_BYTES)
 if THEME_COLOR is None:
     sys.exit(f"{STYLESHEET}: missing Noble Cream theme color")
@@ -58,8 +60,10 @@ HEAD = f"""\
   <link rel="icon" href="/assets/img/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="preload" href="/assets/fonts/inter/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/lenis.css" media="(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)">
   <link rel="stylesheet" href="{STYLESHEET}?v={STYLESHEET_VERSION}">
-  <script src="{SCRIPT}?v={SCRIPT_VERSION}" defer></script>"""
+  <script src="{SCRIPT}?v={SCRIPT_VERSION}" defer></script>
+  <script type="module" src="{MOTION}?v={MOTION_VERSION}"></script>"""
 
 NAV_ITEMS = [
     ("home", "/", "HOME"),
@@ -92,11 +96,9 @@ CLIENT_LOGOS = (
     ("thrivv", "Thrivv", 320, 148),
 )
 
-def client_logos_block(homepage=False):
+def client_logos_block():
     cells = []
     for slug, name, width, height in CLIENT_LOGOS:
-        if homepage and slug in ("raiz", "thrivv"):
-            continue
         style = ""
         if width <= 1.1 * height:
             style = ' class="client-logo-square"'
@@ -128,8 +130,8 @@ def header(current="", theme="light"):
   <header class="site-header" data-header data-theme="{theme}">
     <div class="header-inner">
       <a class="brand" href="/" aria-label="Noble Sourdough, home">
-        <img class="brand-blue" src="/assets/img/brand/noble-sourdough-logo-horizontal-blue.webp" alt="" width="720" height="290">
-        <img class="brand-cream" src="/assets/img/brand/noble-sourdough-logo-horizontal-cream.webp" alt="" width="720" height="290">
+        <img class="brand-blue" src="/assets/img/brand/noble-icon-blue.webp" alt="" width="545" height="720">
+        <img class="brand-cream" src="/assets/img/brand/noble-icon-cream.webp" alt="" width="545" height="720">
       </a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
         <span class="visually-hidden">Menu</span><span class="menu-lines" aria-hidden="true"></span>
@@ -152,6 +154,7 @@ def footer():
     return f"""\
   <footer class="site-footer">
     <div class="wrap">
+      <p class="footer-word" aria-hidden="true">Better Bread Everyday</p>
       <div class="footer-top">
         <a class="footer-brand" href="/" aria-label="Noble Sourdough, home"><img src="/assets/img/brand/noble-sourdough-logo-stacked-cream.webp" alt="" width="420" height="720" loading="lazy"></a>
         <div class="footer-col">
@@ -171,7 +174,6 @@ def footer():
           </ul>
         </nav>
       </div>
-      <p class="footer-word" aria-hidden="true" data-reveal="rise">Better Bread Everyday</p>
       <div class="footer-bottom">
         <p class="legal">Privacy Policy | Terms &amp; Conditions</p>
         <p class="copyright"><img src="/assets/img/icon-copyright.webp" alt="©" width="14" height="14"> 2026 NOBLE BAKERY FZE. All rights reserved.</p>
@@ -485,7 +487,7 @@ def fill_blocks(text, products, catalogue, page):
         elif name == "catalogue":
             body = catalogue_block(catalogue)
         elif name == "clientlogos":
-            body = client_logos_block(homepage=arg == "home")
+            body = client_logos_block()
         elif name == "catstats":
             cats = categories(catalogue)
             body = (f'  <div class="cat-stats" data-reveal="fade" style="--i: 2">\n'
