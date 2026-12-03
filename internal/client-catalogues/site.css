@@ -37,30 +37,6 @@ img { display: block; max-width: 100%; }
 .sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip:focus { position: fixed; z-index: 10; inset: 10px auto auto 10px; background: white; padding: 12px; }
 
-#dashboard-intro { display: none; }
-.dashboard-intro-active { overflow: hidden; scrollbar-gutter: stable; }
-.dashboard-intro-active:not(.dashboard-intro-ready) :is(.workspace, .skip) { visibility: hidden; }
-.dashboard-intro-active #dashboard-intro {
-  --intro-frame-width: min(72vw, 20rem, 90svh);
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
-  overflow: hidden; isolation: isolate; background: #2c4497;
-}
-.dashboard-intro-video {
-  width: var(--intro-frame-width); height: auto; aspect-ratio: 16 / 9; object-fit: contain;
-  mix-blend-mode: screen;
-}
-.dashboard-intro-lockup { display: none; width: calc(var(--intro-frame-width) * .595); height: auto; }
-.dashboard-intro-static .dashboard-intro-video { display: none; }
-.dashboard-intro-static .dashboard-intro-lockup { display: block; }
-.dashboard-intro-exiting #dashboard-intro { animation: dashboard-intro-exit 460ms cubic-bezier(.42, 0, .25, 1) both; }
-.dashboard-intro-exiting :is(.dashboard-intro-video, .dashboard-intro-lockup) { animation: dashboard-intro-art-out 320ms ease-in-out both; }
-@keyframes dashboard-intro-exit { to { opacity: 0; visibility: hidden; } }
-@keyframes dashboard-intro-art-out { to { opacity: 0; transform: translateY(-8px) scale(.97); } }
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-intro-exiting #dashboard-intro { animation: dashboard-intro-exit 100ms ease-out both !important; }
-  .dashboard-intro-exiting .dashboard-intro-lockup { animation: none !important; }
-}
-
 .workspace { --sidebar-width: 246px; display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100dvh; transition: grid-template-columns var(--speed-panel) var(--ease); }
 .workspace.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
 .sidebar {

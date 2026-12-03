@@ -206,7 +206,7 @@ async function guestPost(response, path, form) {
       });
       if (result.status === 200 && profileRole(result.data?.user)) {
         saveSession(response, result.data);
-        return redirect(response, "/?entry=sign-in");
+        return redirect(response, "/");
       }
       const reason = new Set(["invalid_credentials", "email_not_confirmed", "over_request_rate_limit"]).has(result.data?.error_code)
         ? result.data.error_code

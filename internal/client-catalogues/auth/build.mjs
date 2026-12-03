@@ -38,14 +38,14 @@ const output = join(release, ".vercel", "output");
 const handler = join(output, "functions", "profile.func");
 const privateFiles = join(handler, "catalogue");
 await mkdir(privateFiles, { recursive: true });
-for (const page of pages) await copyFile(join(source, page), join(privateFiles, page));
+// The dashboard shell is versioned; the catalogue export supplies product data and assets.
+for (const page of pages) {
+  const directory = page === "index.html" ? join(here, "..") : source;
+  await copyFile(join(directory, page), join(privateFiles, page));
+}
 await copyFile(join(here, "../../../public/assets/img/favicon.png"), join(privateFiles, "favicon.png"));
 await cp(join(source, "assets"), join(privateFiles, "assets"), { recursive: true });
 for (const logo of logoOverrides) await copyFile(join(logoDirectory, logo), join(privateFiles, "assets", logo));
-await copyFile(join(here, "../intro/dashboard-intro.js"), join(privateFiles, "dashboard-intro.js"));
-for (const file of ["noble-sourdough-logo-animation.mp4", "noble-sourdough-logo-horizontal-cream.webp"]) {
-  await copyFile(join(here, "../intro", file), join(privateFiles, "assets", file));
-}
 await copyFile(join(here, "../../../public/assets/img/brand/noble-icon-cream.webp"), join(privateFiles, "assets", "noble-icon-cream.webp"));
 for (const file of ["server.mjs", "pages.mjs", "packaging.mjs"]) await copyFile(join(here, file), join(handler, file));
 
