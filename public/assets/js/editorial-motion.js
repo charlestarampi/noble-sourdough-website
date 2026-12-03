@@ -1,5 +1,5 @@
 // Optional enhancement for the static site. The bakery, navigation and catalogue render first.
-const motion = { entrance: 0.72, image: 0.88, ease: "power3.out" };
+const motion = { entrance: 0.72, image: 0.88, scrub: 0.35, ease: "power3.out" };
 const preference = matchMedia("(prefers-reduced-motion: no-preference)");
 const desktop = matchMedia("(hover: hover) and (pointer: fine)");
 let generation = 0;
@@ -28,17 +28,23 @@ async function mount() {
   dispose = undefined;
   if (!active || !preference.matches) return;
   await loadLibrary("gsap.min.js");
-  await Promise.all([loadLibrary("ScrollTrigger.min.js"), desktop.matches && loadLibrary("lenis.min.js")]);
+  await loadLibrary("ScrollTrigger.min.js");
   if (version !== generation) return;
-  const { gsap, ScrollTrigger, Lenis } = window;
+  const { gsap, ScrollTrigger } = window;
   gsap.registerPlugin(ScrollTrigger);
-  let lenis, tick;
-  const lifecycle = new AbortController();
-  const root = document.documentElement;
   const context = gsap.context(() => {
-    for (const heading of document.querySelectorAll(".page-hero h1, .cat-hero h1, .client-directory h1, .loaf-info h1, .contact-panel h1, .section-head h2, .statement-block .statement, .range-name, .client-showcase-heading h2, .footer-word")) {
+    for (const heading of document.querySelectorAll(".page-hero h1:not(.about-badge-title), .cat-hero h1, .client-directory h1, .loaf-info h1, .contact-panel h1, .section-head h2, .statement-block .statement, .range-name, .client-showcase-heading h2, .footer-word")) {
       gsap.from(heading, { y: 13, opacity: 0.78, duration: motion.entrance, ease: motion.ease,
         scrollTrigger: { trigger: heading, start: "top 96%", once: true } });
+    }
+    const cinema = document.querySelector(".cinema");
+    if (cinema && desktop.matches) {
+      const exit = gsap.timeline({ scrollTrigger: {
+        trigger: cinema, start: "top top", end: "bottom top", scrub: motion.scrub, invalidateOnRefresh: true
+      } });
+      exit.to(".cinema-title", { yPercent: -26, opacity: 0.3, ease: "none" }, 0)
+        .to(".cinema-film", { scale: 1.035, ease: "none" }, 0)
+        .to(".cinema-frame", { scale: 0.985, ease: "none" }, 0);
     }
     const craft = document.querySelector(".split .media-round");
     if (craft) {
@@ -46,31 +52,14 @@ async function mount() {
         scrollTrigger: { trigger: craft.parentElement, start: "top 90%", once: true } });
     }
     if (desktop.matches) {
-      for (const photo of document.querySelectorAll(".bakery-cover img, .duo [data-parallax]")) {
+      for (const photo of document.querySelectorAll(".duo [data-parallax]")) {
         gsap.fromTo(photo, { yPercent: -2.2, scale: 1.06 }, { yPercent: 2.2, scale: 1.06, ease: "none",
           scrollTrigger: { trigger: photo.parentElement, start: "top bottom", end: "bottom top", scrub: true } });
       }
     }
   });
-  if (desktop.matches && Lenis) {
-    lenis = new Lenis({ autoRaf: false, lerp: 0.16, syncTouch: false, stopInertiaOnNavigate: true,
-      prevent: el => el.matches("dialog, .cat-category-menu, .rail-track, .site-nav, textarea, select"),
-      virtualScroll: () => !document.querySelector("dialog[open]") && !document.body.classList.contains("menu-open") && !root.classList.contains("home-intro-active")
-    });
-    // Cancel an in-flight wheel glide before native focus, anchor or dialog navigation.
-    const resetInertia = () => lenis.reset();
-    window.addEventListener("hashchange", resetInertia, { signal: lifecycle.signal });
-    document.addEventListener("focusin", resetInertia, { signal: lifecycle.signal });
-    lenis.on("scroll", ScrollTrigger.update);
-    tick = seconds => lenis.raf(seconds * 1000);
-    gsap.ticker.add(tick);
-  }
-  dispose = () => {
-    lifecycle.abort();
-    if (tick) gsap.ticker.remove(tick);
-    lenis?.destroy();
-    context.revert();
-  };
+  document.fonts?.ready.then(() => { if (active && generation === version) ScrollTrigger.refresh(); });
+  dispose = () => context.revert();
 }
 const refresh = () => mount().catch(() => { /* Native scroll and static text remain available. */ });
 preference.addEventListener("change", refresh);
