@@ -1,0 +1,74 @@
+name: Public website
+on:
+  pull_request:
+    branches: [production/public]
+  push:
+    branches: [production/public]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate public release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate the public directory in isolation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from functools import partial
+          from threading import Thread
+          from urllib.request import urlopen
+
+          root = Path("public")
+          pages = sorted(root.rglob("index.html"))
+          assert (root / "index.html") in pages
+          for path in root.rglob("*"):
+              assert not path.is_symlink(), path
+              assert not path.name.startswith("."), path
+              assert path.name != "vercel.json", path
+          handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+          with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+              Thread(target=server.serve_forever, daemon=True).start()
+              for page in pages:
+                  route = page.relative_to(root).as_posix().removesuffix("index.html")
+                  with urlopen(f"http://127.0.0.1:{server.server_port}/{route}") as response:
+                      assert response.read() == page.read_bytes(), page
+              server.shutdown()
+          print(f"Validated {len(pages)} public pages")
+          PY
+  deploy:
+    name: Release public website
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production/public' && contains(github.event.head_commit.message, '[release-public]')
+    environment: public-production
+    concurrency:
+      group: public-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Vercel CLI
+        run: npm install --prefix "$RUNNER_TEMP/public-cli" vercel@68.3.0
+      - name: Deploy approved public files
+        env:
+          VERCEL_TOKEN: ${{ secrets.PUBLIC_VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_agZSfERos54PXXjIajBYnxUF
+          VERCEL_PROJECT_ID: prj_kwPXvccDzMMVmPlgVQMkG3Cn6gGV
+        run: |
+          set -euo pipefail
+          : "${VERCEL_TOKEN:?Missing public-production environment credential}"
+          stage=$(mktemp -d)
+          cp -R public "$stage/public"
+          cd "$stage"
+          cli="$RUNNER_TEMP/public-cli/node_modules/.bin/vercel"
+          "$cli" api "/v9/projects/$VERCEL_PROJECT_ID" --scope charlestarampi --token "$VERCEL_TOKEN" |
+            jq -e --arg project "$VERCEL_PROJECT_ID" --arg org "$VERCEL_ORG_ID" '.id == $project and .accountId == $org and .name == "noble-sourdough-public-website"' >/dev/null
+          "$cli" deploy --prod --yes --scope charlestarampi --token "$VERCEL_TOKEN"

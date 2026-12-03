@@ -48,18 +48,124 @@
     });
   }
 
+  // Keep the original film paused until it can be seen. Native autoplay can be
+  // declined by the browser, in which case the poster and play button remain.
+  const film = $(".cinema-film");
+  if (film) {
+    const control = $(".film-control");
+    const frame = $(".cinema");
+    const header = $("[data-header]");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let enabled = !reduced.matches && !navigator.connection?.saveData;
+    let visible = false;
+    let failed = false;
+    const sync = () => {
+      if (!enabled || !visible || document.hidden || failed) {
+        film.pause();
+        return;
+      }
+      if (!film.hasAttribute("src")) {
+        film.src = matchMedia("(max-width: 680px)").matches ? film.dataset.mobileSrc : film.dataset.src;
+      }
+      film.play().catch(() => { /* The button can retry on a user gesture. */ });
+    };
+    const updateControl = () => {
+      control.classList.toggle("is-playing", !film.paused);
+      control.setAttribute("aria-label", film.paused ? "Play bakery film" : "Pause bakery film");
+    };
+    control.hidden = false;
+    control.addEventListener("click", () => { enabled = film.paused; sync(); });
+    film.addEventListener("play", updateControl);
+    film.addEventListener("pause", updateControl);
+    film.addEventListener("error", () => {
+      failed = true;
+      control.hidden = true;
+      film.removeAttribute("src");
+      film.load();
+    }, { once: true });
+    const watch = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio > 0.12;
+      header.classList.toggle("past-film", !entry.isIntersecting && entry.boundingClientRect.top < 0);
+      sync();
+    }, { threshold: [0, 0.12, 0.18] });
+    watch.observe(frame);
+    document.addEventListener("visibilitychange", sync);
+    reduced.addEventListener("change", () => { enabled = !reduced.matches && !navigator.connection?.saveData; sync(); });
+    addEventListener("pagehide", () => film.pause());
+    addEventListener("pageshow", sync);
+  }
+
+  const storyIndex = $(".range-index");
+  if (storyIndex) {
+    const links = $$("a", storyIndex);
+    const items = links.map(link => document.getElementById(link.hash.slice(1)));
+    const markCurrent = () => {
+      const current = items.filter(item => item.getBoundingClientRect().top < innerHeight * 0.52).pop() || items[0];
+      links.forEach((link, index) => {
+        if (items[index] === current) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    };
+    const watch = new IntersectionObserver(markCurrent, { rootMargin: "-50% 0px -45% 0px" });
+    items.forEach(item => watch.observe(item));
+    markCurrent();
+  }
+
   /* ---------- Horizontal rail (category cards) ---------- */
   $$("[data-rail]").forEach((rail) => {
     const track = $(".rail-track", rail);
     const prev = $("[data-rail-prev]", rail), next = $("[data-rail-next]", rail);
-    const step = () => track.clientWidth * 0.8;
+    const cards = [...track.children];
+    const position = $(".rail-position", rail);
+    const step = () => cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : track.clientWidth;
     const update = () => {
+      const left = track.getBoundingClientRect().left;
+      const shown = cards.filter(card => {
+        const box = card.getBoundingClientRect();
+        return box.right > left + 8 && box.left < left + track.clientWidth - 8;
+      });
+      if (position && shown.length) position.textContent = (cards.indexOf(shown[0]) + 1) + "–" + (cards.indexOf(shown.at(-1)) + 1) + " / " + cards.length;
       prev.disabled = track.scrollLeft < 4;
       next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
     };
     prev.addEventListener("click", () => track.scrollBy({ left: -step(), behavior: reduce ? "auto" : "smooth" }));
     next.addEventListener("click", () => track.scrollBy({ left: step(), behavior: reduce ? "auto" : "smooth" }));
     track.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+    let origin, scrollStart, dragged = false;
+    track.addEventListener("dragstart", event => event.preventDefault());
+    track.addEventListener("pointerdown", event => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      origin = event.clientX;
+      scrollStart = track.scrollLeft;
+      dragged = false;
+    });
+    track.addEventListener("pointermove", event => {
+      if (origin == null || !event.buttons) return;
+      const distance = event.clientX - origin;
+      if (!dragged && Math.abs(distance) <= 6) return;
+      if (!dragged) track.setPointerCapture(event.pointerId);
+      dragged = true;
+      track.classList.add("dragging");
+      track.scrollLeft = scrollStart - distance;
+    });
+    const release = () => {
+      if (origin == null) return;
+      origin = null;
+      const distance = track.scrollLeft - scrollStart;
+      track.classList.remove("dragging");
+      if (dragged && Math.abs(distance) > 36) {
+        const stride = step();
+        const count = Math.max(1, Math.round(Math.abs(distance) / stride));
+        track.scrollTo({ left: scrollStart + Math.sign(distance) * count * stride, behavior: "instant" });
+      }
+    };
+    track.addEventListener("pointerup", release);
+    track.addEventListener("lostpointercapture", release);
+    track.addEventListener("pointercancel", release);
+    track.addEventListener("click", event => {
+      if (dragged && event.detail) event.preventDefault();
+      dragged = false;
+    }, true);
     addEventListener("resize", update); update();
   });
 
